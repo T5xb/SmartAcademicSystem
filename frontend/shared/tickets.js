@@ -1,5 +1,5 @@
 /* ==========================================================
-   Academic AI - Advising tickets (student pages)
+   Rushd - Advising tickets (student pages)
    A header button opens a dialog over the page:
      home -> "Open a new ticket" form | "My tickets" list -> conversation
    Every step has Back. Needs shared/auth.js (Auth.api).

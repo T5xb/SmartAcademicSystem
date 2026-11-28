@@ -1,5 +1,5 @@
 /* ==========================================================
-   Academic AI - AI Chatbot
+   Rushd - AI Chatbot
    Connected to the Smart Academic System RAG server
    (fastapi_app.py → POST /api/chat)
    ========================================================== */
@@ -449,7 +449,7 @@ function renderBotMessage(msg) {
       <div class="msg-bot__head">
         <div class="msg-bot__identity">
           <span class="logo-mark msg-bot__logo">${ICONS.logo}</span>
-          <span class="msg-bot__name">Academic AI</span>
+          <span class="msg-bot__name">${escapeHtml(t('common.brand'))}</span>
           <span class="msg-bot__mode">${escapeHtml(typing ? t('chat.thinking') : t('chat.mode'))}</span>
         </div>
         ${!typing && msg.thinking ? `<span class="msg-bot__time">${ICONS.chip}${escapeHtml(t('chat.responseTime', { s: (msg.thinking / 1000).toFixed(2) }))}</span>` : ''}

@@ -1,5 +1,5 @@
 /* ==========================================================
-   Academic AI - Admin console
+   Rushd - Admin console
    Documents (the chatbot's sources) and Accounts.
    ========================================================== */
 

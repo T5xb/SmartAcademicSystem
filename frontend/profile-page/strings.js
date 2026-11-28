@@ -1,8 +1,8 @@
-/* Academic AI - profile page strings (key prefix: profile.) */
+/* Rushd - profile page strings (key prefix: profile.) */
 I18n.add({
   en: {
-    'profile.docTitle': 'Academic AI - My Profile',
-    'profile.home': 'Academic AI home',
+    'profile.docTitle': 'Rushd - My Profile',
+    'profile.home': 'Rushd home',
     'profile.mainTabs': 'Main tabs',
     'profile.navChat': 'AI Chatbot',
     'profile.navSchedule': 'Study Schedule',
@@ -64,8 +64,8 @@ I18n.add({
     'profile.noneSelected': 'No courses selected.',
   },
   ar: {
-    'profile.docTitle': 'Academic AI - ملفي الشخصي',
-    'profile.home': 'الصفحة الرئيسية لـ Academic AI',
+    'profile.docTitle': 'رُشد - ملفي الشخصي',
+    'profile.home': 'الصفحة الرئيسية لـ رُشد',
     'profile.mainTabs': 'التبويبات الرئيسية',
     'profile.navChat': 'المساعد الذكي',
     'profile.navSchedule': 'مخطط الجدول الدراسي',

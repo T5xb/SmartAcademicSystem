@@ -1,5 +1,5 @@
 /* ==========================================================
-   Academic AI - Welcome Page Interactions
+   Rushd - Welcome Page Interactions
    ========================================================== */
 
 // Students only; advisors and admins are sent to their own home page.

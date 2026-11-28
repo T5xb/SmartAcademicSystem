@@ -1,5 +1,5 @@
 /* ==========================================================
-   Academic AI - Interface language (Arabic / English)
+   Rushd - Interface language (Arabic / English)
    Loaded first in every page's <head>: it sets <html lang dir>
    before the page paints, so a page never flashes the other
    language. Arabic is the default.
@@ -252,12 +252,13 @@ const I18n = (() => {
       'common.retry': 'Try again',
       'common.back': 'Back',
       'common.close': 'Close',
+      'common.brand': 'Rushd',
       'common.cancel': 'Cancel',
       'common.save': 'Save',
       'common.search': 'Search',
       'common.notProvided': 'Not provided',
       'common.unknown': 'Unknown',
-      'common.serverDown': "Couldn't reach the Academic AI server at {url}. Make sure the server is running (Start-API.bat).",
+      'common.serverDown': "Couldn't reach the Rushd server at {url}. Make sure the server is running (Start-API.bat).",
       'status.new': 'New',
       'status.in_progress': 'In progress',
       'status.closed': 'Resolved',
@@ -285,11 +286,12 @@ const I18n = (() => {
       'common.back': 'رجوع',
       'common.close': 'إغلاق',
       'common.cancel': 'إلغاء',
+      'common.brand': 'رُشد',
       'common.save': 'حفظ',
       'common.search': 'بحث',
       'common.notProvided': 'غير مُدخل',
       'common.unknown': 'غير معروف',
-      'common.serverDown': 'تعذّر الوصول إلى خادم Academic AI على {url}. تأكد أن الخادم يعمل (Start-API.bat).',
+      'common.serverDown': 'تعذّر الوصول إلى خادم رُشد على {url}. تأكد أن الخادم يعمل (Start-API.bat).',
       'status.new': 'جديدة',
       'status.in_progress': 'قيد المعالجة',
       'status.closed': 'تمت المعالجة',

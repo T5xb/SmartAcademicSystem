@@ -3,8 +3,8 @@
    ========================================================== */
 I18n.add({
   en: {
-    'admin.title': 'Academic AI - Admin Console',
-    'admin.brandLabel': 'Academic AI admin console',
+    'admin.title': 'Rushd - Admin Console',
+    'admin.brandLabel': 'Rushd admin console',
     'admin.openChatbot': 'Open chatbot',
     'admin.pageTitle': 'Admin console',
     'admin.sections': 'Admin sections',
@@ -296,8 +296,8 @@ I18n.add({
     'admin.problem.unknown_prereq': "هذا المتطلب ليس مقررًا في الملف",
     'admin.problem.self_prereq': "لا يكون المقرر متطلبًا لنفسه",
     'admin.problem.too_many_rows': "عدد الصفوف كبير جدًا",
-    'admin.title': 'Academic AI - لوحة الإدارة',
-    'admin.brandLabel': 'لوحة إدارة Academic AI',
+    'admin.title': 'رُشد - لوحة الإدارة',
+    'admin.brandLabel': 'لوحة إدارة رُشد',
     'admin.openChatbot': 'فتح المساعد الذكي',
     'admin.pageTitle': 'لوحة الإدارة',
     'admin.sections': 'أقسام الإدارة',

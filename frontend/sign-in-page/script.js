@@ -1,5 +1,5 @@
 /* ==========================================================
-   Academic AI - Sign In Page Interactions
+   Rushd - Sign In Page Interactions
    Accounts live on the server (POST /api/auth/login); each
    role lands on its own home page.
    ========================================================== */

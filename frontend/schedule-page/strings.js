@@ -1,11 +1,11 @@
 /* ==========================================================
-   Academic AI - Study Schedule: interface strings (en / ar)
+   Rushd - Study Schedule: interface strings (en / ar)
    Course names, codes, sections, instructors, rooms, times and
    exam dates are data and are shown as they are.
    ========================================================== */
 I18n.add({
   en: {
-    'schedule.pageTitle': 'Academic AI - Study Schedule',
+    'schedule.pageTitle': 'Rushd - Study Schedule',
     'schedule.mainTabs': 'Main tabs',
     'schedule.navChat': 'AI Chatbot',
     'schedule.navSchedule': 'Study Schedule',
@@ -136,7 +136,7 @@ I18n.add({
     // Toasts and messages
     'schedule.copyFailed': 'Could not copy — please copy manually',
     'schedule.imageSaved': 'Schedule image saved',
-    'schedule.imageTitle': 'Academic AI — Study Schedule',
+    'schedule.imageTitle': 'Rushd — Study Schedule',
     'schedule.imageSub': 'Option {i} of {n} • {credits} credit hours • ',
     'schedule.imageTime': 'TIME',
     'schedule.filtersReset': 'Filters reset',
@@ -158,7 +158,7 @@ I18n.add({
     'schedule.removeFile': 'Remove file',
     'schedule.sampleAvail': 'Sample available:',
     'schedule.loadSample': 'Load Sample',
-    'schedule.secureNote': 'Processed by the Academic AI server • Extracted data is used only for schedule generation and course validation, and is saved to your profile. The PDF itself is not kept.',
+    'schedule.secureNote': 'Processed by the Rushd server • Extracted data is used only for schedule generation and course validation, and is saved to your profile. The PDF itself is not kept.',
     'schedule.process': 'Process Transcript & Auto-fill',
     'schedule.processing': 'Processing…',
     'schedule.fileReady': '{size} • Ready to process',
@@ -181,7 +181,7 @@ I18n.add({
     'schedule.srv.noCourses': 'No courses were found in the file — make sure the transcript is text-based (not a scanned image).',
   },
   ar: {
-    'schedule.pageTitle': 'Academic AI - مخطط الجدول الدراسي',
+    'schedule.pageTitle': 'رُشد - مخطط الجدول الدراسي',
     'schedule.mainTabs': 'التبويبات الرئيسية',
     'schedule.navChat': 'المساعد الذكي',
     'schedule.navSchedule': 'مخطط الجدول',
@@ -312,7 +312,7 @@ I18n.add({
     // Toasts and messages
     'schedule.copyFailed': 'تعذّر النسخ — انسخ يدويًا',
     'schedule.imageSaved': 'تم حفظ صورة الجدول',
-    'schedule.imageTitle': 'Academic AI — مخطط الجدول الدراسي',
+    'schedule.imageTitle': 'رُشد — مخطط الجدول الدراسي',
     'schedule.imageSub': 'الخيار {i} من {n} • {credits} ساعة معتمدة • ',
     'schedule.imageTime': 'الوقت',
     'schedule.filtersReset': 'تمت إعادة ضبط المرشحات',
@@ -334,7 +334,7 @@ I18n.add({
     'schedule.removeFile': 'إزالة الملف',
     'schedule.sampleAvail': 'نموذج متاح:',
     'schedule.loadSample': 'تحميل النموذج',
-    'schedule.secureNote': 'تتم المعالجة على خادم Academic AI • تُستخدم البيانات المستخرجة لتوليد الجدول والتحقق من المقررات فقط، وتُحفظ في ملفك الشخصي. لا يُحتفظ بملف PDF نفسه.',
+    'schedule.secureNote': 'تتم المعالجة على خادم رُشد • تُستخدم البيانات المستخرجة لتوليد الجدول والتحقق من المقررات فقط، وتُحفظ في ملفك الشخصي. لا يُحتفظ بملف PDF نفسه.',
     'schedule.process': 'معالجة السجل وتعبئة المقررات',
     'schedule.processing': 'جارٍ المعالجة…',
     'schedule.fileReady': '{size} • جاهز للمعالجة',

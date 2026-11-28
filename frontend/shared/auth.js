@@ -1,5 +1,5 @@
 /* ==========================================================
-   Academic AI - Account session, shared by every page
+   Rushd - Account session, shared by every page
    The server keeps the session in a cookie this script can't
    read; who is signed in comes from GET /api/auth/me.
    ========================================================== */
@@ -19,7 +19,7 @@ const Auth = (() => {
   // In the interface language (i18n.js is loaded first on every page).
   const tr = (key, vars, fallback) => (typeof I18n !== 'undefined' ? I18n.t(key, vars) : fallback);
   const serverDown = () => tr('common.serverDown', { url: API_URL },
-    `Couldn't reach the Academic AI server at ${API_URL}. Make sure the server is running (Start-API.bat).`);
+    `Couldn't reach the Rushd server at ${API_URL}. Make sure the server is running (Start-API.bat).`);
   const SERVER_DOWN = serverDown();
 
   let user = null;

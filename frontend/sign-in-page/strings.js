@@ -1,7 +1,7 @@
 /* Sign In page strings (Arabic / English) */
 I18n.add({
   en: {
-    'signin.title': 'Academic AI - Sign In',
+    'signin.title': 'Rushd - Sign In',
     'signin.system': 'System:',
     'signin.assistance': 'Assistance',
     'signin.subtitle': 'Intelligent Academic Planning & AI Assistant',
@@ -63,7 +63,7 @@ I18n.add({
     'signin.maleStudent': 'طالب',
     'signin.femaleStudent': 'طالبة',
     'signin.badGender': 'اختر طالب أو طالبة، ليكون مرشدك الأكاديمي من نفس الجنس.',
-    'signin.title': 'Academic AI - تسجيل الدخول',
+    'signin.title': 'رُشد - تسجيل الدخول',
     'signin.system': 'النظام:',
     'signin.assistance': 'المساعدة',
     'signin.subtitle': 'التخطيط الأكاديمي الذكي والمساعد الذكي',

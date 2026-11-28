@@ -1,5 +1,5 @@
 """
-Data models for the Smart Academic Advising System.
+Data models for Rushd, the Smart Academic Advising System.
 """
 from dataclasses import dataclass, field
 from datetime import datetime

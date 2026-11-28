@@ -1,5 +1,5 @@
 """
-RAGAS evaluation suite for the Smart Academic System (GP2, Group M3).
+RAGAS evaluation suite for Rushd, the Smart Academic System (GP2, Group M3).
 
 Every test case is scored with RAGAS metrics only:
   * RAG answers (retrieval + generation): Faithfulness, AnswerRelevancy,
@@ -1197,7 +1197,7 @@ async def tc54(ctx: Ctx) -> Outcome:
 # ------------------------------------------------------------------- GUI
 
 PAGES = {
-    "sign-in-page": ["Academic AI - Sign In", 'id="auth-form"', 'id="university-id"', 'id="password"'],
+    "sign-in-page": ["Rushd - Sign In", 'id="auth-form"', 'id="university-id"', 'id="password"'],
     "welcome-page": ["Choose Your Workspace", 'id="welcome-name"', 'id="sign-out-btn"'],
     "chatbot-page": ["AI Chatbot", 'id="new-chat-btn"', 'id="history"'],
     "schedule-page": ["Study Schedule", 'id="open-import-btn"', 'id="stat-credits"'],

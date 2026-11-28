@@ -1,5 +1,5 @@
 /* ==========================================================
-   Academic AI - Advisor page
+   Rushd - Advisor page
    Tickets (dashboard, inbox, conversation) and students' academic profiles.
    Routes (location.hash):
      #overview                       dashboard

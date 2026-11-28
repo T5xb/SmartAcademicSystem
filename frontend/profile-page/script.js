@@ -1,5 +1,5 @@
 /* ==========================================================
-   Academic AI - Student profile page
+   Rushd - Student profile page
    ========================================================== */
 
 const $ = (s) => document.querySelector(s);

@@ -1,11 +1,11 @@
 /* ==========================================================
-   Academic AI - AI Chatbot: interface strings (en / ar)
+   Rushd - AI Chatbot: interface strings (en / ar)
    Bot answers, their sources and the server's starter questions
    are content and are never translated.
    ========================================================== */
 I18n.add({
   en: {
-    'chat.title': 'Academic AI - AI Chatbot',
+    'chat.title': 'Rushd - AI Chatbot',
     'chat.mainTabs': 'Main tabs',
     'chat.navChat': 'AI Chatbot',
     'chat.navSchedule': 'Study Schedule',
@@ -26,7 +26,7 @@ I18n.add({
     'chat.attach': 'Attach file',
     'chat.send': 'Send message',
     'chat.stop': 'Stop response',
-    'chat.disclaimer': "Academic AI answers only from IMSIU's official regulations and can make mistakes. Verify important decisions with your academic advisor.",
+    'chat.disclaimer': "Rushd answers only from IMSIU's official regulations and can make mistakes. Verify important decisions with your academic advisor.",
 
     'chat.group.today': 'Today',
     'chat.group.yesterday': 'Yesterday',
@@ -76,7 +76,7 @@ I18n.add({
   },
 
   ar: {
-    'chat.title': 'Academic AI - المساعد الذكي',
+    'chat.title': 'رُشد - المساعد الذكي',
     'chat.mainTabs': 'التبويبات الرئيسية',
     'chat.navChat': 'المساعد الذكي',
     'chat.navSchedule': 'مخطط الجدول الدراسي',
@@ -97,7 +97,7 @@ I18n.add({
     'chat.attach': 'إرفاق ملف',
     'chat.send': 'إرسال الرسالة',
     'chat.stop': 'إيقاف الإجابة',
-    'chat.disclaimer': 'يجيب Academic AI من لوائح جامعة الإمام محمد بن سعود الإسلامية الرسمية فقط، وقد يخطئ. تحقق من القرارات المهمة مع مرشدك الأكاديمي.',
+    'chat.disclaimer': 'يجيب رُشد من لوائح جامعة الإمام محمد بن سعود الإسلامية الرسمية فقط، وقد يخطئ. تحقق من القرارات المهمة مع مرشدك الأكاديمي.',
 
     'chat.group.today': 'اليوم',
     'chat.group.yesterday': 'أمس',

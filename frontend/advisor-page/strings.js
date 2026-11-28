@@ -1,10 +1,10 @@
 /* ==========================================================
-   Academic AI - Advisor page strings (English / Arabic)
+   Rushd - Advisor page strings (English / Arabic)
    ========================================================== */
 I18n.add({
   en: {
-    'advisor.title': 'Academic AI - Advising',
-    'advisor.home': 'Academic AI home',
+    'advisor.title': 'Rushd - Advising',
+    'advisor.home': 'Rushd home',
     'advisor.navMain': 'Main',
     'advisor.openChatbot': 'Open chatbot',
     'advisor.adminConsole': 'Admin console',
@@ -144,8 +144,8 @@ I18n.add({
     'advisor.sec.suggested': 'Suggested next term',
   },
   ar: {
-    'advisor.title': 'Academic AI - الإرشاد الأكاديمي',
-    'advisor.home': 'الصفحة الرئيسية لـ Academic AI',
+    'advisor.title': 'رُشد - الإرشاد الأكاديمي',
+    'advisor.home': 'الصفحة الرئيسية لـ رُشد',
     'advisor.navMain': 'التنقل الرئيسي',
     'advisor.openChatbot': 'فتح المساعد الذكي',
     'advisor.adminConsole': 'لوحة الإدارة',

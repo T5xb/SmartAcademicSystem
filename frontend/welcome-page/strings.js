@@ -1,7 +1,7 @@
 /* Welcome page strings (Arabic / English) */
 I18n.add({
   en: {
-    'welcome.title': 'Academic AI - Choose Your Workspace',
+    'welcome.title': 'Rushd - Choose Your Workspace',
     'welcome.profile': 'My profile',
     'welcome.back': 'Welcome back.',
     'welcome.backName': 'Welcome back, {name}.',
@@ -28,7 +28,7 @@ I18n.add({
     'welcome.help': 'Help Center',
   },
   ar: {
-    'welcome.title': 'Academic AI - اختر مساحة العمل',
+    'welcome.title': 'رُشد - اختر مساحة العمل',
     'welcome.profile': 'الملف الشخصي',
     'welcome.back': 'أهلًا بعودتك.',
     'welcome.backName': 'أهلًا بعودتك، {name}.',
