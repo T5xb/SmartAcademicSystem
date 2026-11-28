@@ -15,7 +15,7 @@ recognises it in that history.
 import os
 import re
 
-from src.student_style import formal_terms, small_talk_reply
+from backend.chatbot.student_style import formal_terms, small_talk_reply
 
 # Clarifying questions before the ticket suggestion.
 MAX_CLARIFY_ATTEMPTS = int(os.getenv("MAX_CLARIFY_ATTEMPTS", "2"))

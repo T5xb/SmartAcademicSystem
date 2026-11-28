@@ -1,6 +1,6 @@
 """Each student has an academic advisor; their tickets go to that advisor."""
 
-from src.accounts import store
+from backend.accounts import store
 
 # Boys go to male advisors, girls to female ones:
 #   advisor (m): 441000001, 003, 005, 007, 009    advisor2 (f): 002, 004, 006, 008, 010
@@ -202,7 +202,7 @@ def test_old_presets_get_genders_names_and_matching_advisors(sign_in):
     linked to a male advisor by the earlier grouping."""
     from sqlalchemy import text
 
-    from src.accounts.db import get_engine
+    from backend.accounts.db import get_engine
 
     sign_in()
     with get_engine().begin() as conn:

@@ -1,4 +1,4 @@
-from src.student_style import (
+from backend.chatbot.student_style import (
     expand_query,
     formal_terms,
     greeting_prefix,
@@ -43,7 +43,7 @@ def test_small_talk_only_for_pure_greeting_or_thanks():
 
 
 def test_greeting_not_doubled_when_model_also_greets():
-    from src.student_style import with_greeting
+    from backend.chatbot.student_style import with_greeting
 
     out = with_greeting("السلام عليكم كم الغياب؟", "وعليكم السلام، الغياب المسموح 25%.")
     assert out.count("وعليكم السلام") == 1

@@ -14,8 +14,8 @@ def _load_documents(data_dir: str) -> list:
     from llama_index.core import Document
     from llama_index.core.readers import SimpleDirectoryReader
 
-    from src.ocr_loader import is_ocr_page_marked, load_ocr_text_as_documents
-    from src.pdf_loader import load_pdf_as_documents
+    from backend.document_loaders.ocr_loader import is_ocr_page_marked, load_ocr_text_as_documents
+    from backend.document_loaders.pdf_loader import load_pdf_as_documents
 
     documents = []
     for root, _, files in os.walk(data_dir):
@@ -101,13 +101,13 @@ def _check_embedding(expected_dim: int) -> None:
 
 
 def generate_index():
-    # Before importing src.index: it reads PGVECTOR_TABLE at import time, and
+    # Before importing backend.chatbot.vector_store: it reads PGVECTOR_TABLE at import time, and
     # without the .env value it builds a table the server never reads.
-    load_dotenv("src/.env")
+    load_dotenv("backend/.env")
 
     from llama_index.core import StorageContext, VectorStoreIndex
 
-    from src.index import (
+    from backend.chatbot.vector_store import (
         DATA_DIR,
         EMBED_DIM,
         PGVECTOR_REAL_TABLE,
@@ -115,7 +115,7 @@ def generate_index():
         get_vector_store,
         reset_vector_table,
     )
-    from src.settings import init_settings
+    from backend.settings import init_settings
 
     init_settings(require_llm=False)
 

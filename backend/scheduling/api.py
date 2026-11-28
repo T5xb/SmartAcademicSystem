@@ -7,8 +7,8 @@ from typing import Dict, List, Optional
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
-from src.accounts import store
-from src.accounts.deps import current_user
+from backend.accounts import store
+from backend.accounts.deps import current_user
 
 from . import service
 
@@ -84,7 +84,7 @@ def transcript(file: UploadFile = File(...), user: dict = Depends(current_user))
 
 from fastapi.responses import Response  # noqa: E402
 
-from src.accounts.deps import require_admin  # noqa: E402
+from backend.accounts.deps import require_admin  # noqa: E402
 
 from . import offerings  # noqa: E402
 

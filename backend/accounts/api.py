@@ -58,7 +58,7 @@ class PasswordChange(BaseModel):
 
 # Students can create their own account from the sign-in page; it is always
 # a student account (advisors and admins are still made by an admin).
-# ALLOW_SIGNUP=0 in src/.env turns it off.
+# ALLOW_SIGNUP=0 in backend/.env turns it off.
 ALLOW_SIGNUP = os.getenv("ALLOW_SIGNUP", "1").strip().lower() not in ("0", "false", "no", "off")
 SIGNUPS_PER_HOUR = int(os.getenv("SIGNUPS_PER_HOUR", "5"))   # per address; 0 = no limit
 _signups: dict[str, deque] = defaultdict(deque)

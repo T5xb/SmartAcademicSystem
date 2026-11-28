@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.accounts import api, store
+from backend.accounts import api, store
 
 NEW = {"username": "443000123", "name": "Faisal Saad Alharbi", "password": "my-pass-123"}
 

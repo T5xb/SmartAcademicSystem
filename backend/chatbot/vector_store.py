@@ -1,7 +1,7 @@
 """
 Vector store access: Supabase Postgres + pgvector.
 
-Used by src/generate.py to build the index and by the app to query it.
+Used by backend/chatbot/build_index.py to build the index and by the app to query it.
 See ARCHITECTURE.md §4.3-4.4 for why Postgres over Chroma, why the
 session pooler is mandatory here, and why there is no ANN index.
 """
@@ -18,7 +18,7 @@ from sqlalchemy.exc import ProgrammingError
 logger = logging.getLogger("uvicorn")
 
 # Where source documents (PDFs, docx, txt...) live.
-DATA_DIR = os.environ.get("DATA_DIR", "docs")
+DATA_DIR = os.environ.get("DATA_DIR", "knowledge_base")
 
 PGVECTOR_TABLE = os.environ.get("PGVECTOR_TABLE", "academic_advising")
 
@@ -31,7 +31,7 @@ def _require_db_url() -> str:
     url = os.getenv("SUPABASE_DB_URL")
     if not url:
         raise RuntimeError(
-            "SUPABASE_DB_URL is missing in src/.env. Copy the Session "
+            "SUPABASE_DB_URL is missing in backend/.env. Copy the Session "
             "pooler connection string from Supabase -> Connect -> Direct "
             "connection -> Session pooler."
         )

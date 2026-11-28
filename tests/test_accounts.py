@@ -4,8 +4,8 @@ import os
 
 import pytest
 
-from src.accounts import documents, store
-from src.accounts.security import hash_password, verify_password
+from backend.accounts import documents, store
+from backend.accounts.security import hash_password, verify_password
 
 STUDENT, STUDENT_2, ADVISOR, ADMIN = "441000001", "441000002", "advisor", "admin"
 
@@ -53,7 +53,7 @@ def test_wrong_password_and_unknown_account_get_the_same_answer(sign_in):
 
 
 def test_repeated_wrong_passwords_are_paused(sign_in, monkeypatch):
-    from src.accounts import api
+    from backend.accounts import api
 
     monkeypatch.setattr(api, "LOGIN_ATTEMPTS", 3)
     client = sign_in()

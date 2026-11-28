@@ -41,7 +41,7 @@ class ScopeFilter(BaseNodePostprocessor):
 
 
 def get_query_engine_tool(index: BaseIndex) -> QueryEngineTool:
-    """The index as a query tool. TOP_K (src/.env) sets how many chunks reach the model."""
+    """The index as a query tool. TOP_K (backend/.env) sets how many chunks reach the model."""
     top_k = int(os.getenv("TOP_K", 0)) or 2
     return QueryEngineTool.from_defaults(
         query_engine=index.as_query_engine(

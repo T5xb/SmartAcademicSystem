@@ -46,12 +46,12 @@ PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__
 OCR_SCRIPT = os.path.join(PROJECT_DIR, "scripts", "ocr_pdf.py")
 _OCR_PAGE = re.compile(r"^--- Page \d+ ---$", re.MULTILINE)
 
-# Set by fastapi_app: reloads the chatbot's index after a rebuild.
+# Set by main: reloads the chatbot's index after a rebuild.
 on_index_rebuilt: Callable[[], None] | None = None
 
 
 def data_dir() -> str:
-    return os.path.realpath(os.environ.get("DATA_DIR", "docs"))
+    return os.path.realpath(os.environ.get("DATA_DIR", "knowledge_base"))
 
 
 def backup_dir() -> str:
@@ -219,7 +219,7 @@ def _run_process(args: list[str]) -> None:
 def _rebuild_index() -> str:
     # Marked before the build: files that change while it runs are not in it.
     started = now_iso()
-    _run_process([sys.executable, "-c", "from src.generate import generate_index; generate_index()"])
+    _run_process([sys.executable, "-c", "from backend.chatbot.build_index import generate_index; generate_index()"])
     if store.get_meta("docs_changed_at") <= started:
         store.set_meta("index_stale", "0")
     store.set_meta("index_built_at", now_iso())

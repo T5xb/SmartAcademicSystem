@@ -1,7 +1,7 @@
 """
 Model configuration: which LLM answers, and which model embeds text.
 
-Everything here is driven by src/.env so no code change is needed to swap
+Everything here is driven by backend/.env so no code change is needed to swap
 provider or model. See ARCHITECTURE.md §4.1-4.2 and §4.7 for why each
 value is what it is.
 """
@@ -44,7 +44,7 @@ def _build_llm() -> LLM:
         api_key = os.getenv("LLM_API_KEY")
         if not api_key:
             raise RuntimeError(
-                "LLM_PROVIDER=hosted but LLM_API_KEY is missing in src/.env. "
+                "LLM_PROVIDER=hosted but LLM_API_KEY is missing in backend/.env. "
                 "For Groq, get a free key at https://console.groq.com/keys, "
                 "or set LLM_PROVIDER=ollama to run fully offline."
             )

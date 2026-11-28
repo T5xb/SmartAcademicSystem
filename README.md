@@ -17,7 +17,7 @@
 النظام:
 
 - **يجاوب على أسئلة اللوائح بالعربي** من وثائق الجامعة الرسمية في
-  [`docs/`](docs/)، ويوضح من وين جات كل إجابة. وإذا الوثائق ما فيها الجواب،
+  [`knowledge_base/`](knowledge_base/)، ويوضح من وين جات كل إجابة. وإذا الوثائق ما فيها الجواب،
   يقول كذا بدل ما يخمّن.
 - **يطلب من الطالب توضيح** السؤال إذا كان غير واضح (مرتين بالكثير)، وبعدها
   يقترح فتح **تذكرة إرشاد** مع المرشد الأكاديمي الخاص بالطالب.
@@ -75,14 +75,14 @@ uv sync --extra dev
 ollama pull bge-m3
 
 # 4) أنشئ ملف الإعدادات وعبّه (شوف القسم 5)
-copy src\.env.example src\.env        # ويندوز
-# cp src/.env.example src/.env        # ماك / لينكس
+copy backend\.env.example backend\.env        # ويندوز
+# cp backend/.env.example backend/.env        # ماك / لينكس
 
-# 5) ابنِ فهرس البحث من docs/ (أول مرة بس)
-.venv/Scripts/python.exe -c "from src.generate import generate_index; generate_index()"
+# 5) ابنِ فهرس البحث من knowledge_base/ (أول مرة بس)
+.venv/Scripts/python.exe -c "from backend.chatbot.build_index import generate_index; generate_index()"
 
 # 6) شغّل الخادم
-.venv/Scripts/python.exe fastapi_app.py
+.venv/Scripts/python.exe main.py
 ```
 
 بعدها افتح **http://localhost:8000** وسجّل دخول (شوف القسم 6).
@@ -91,7 +91,7 @@ copy src\.env.example src\.env        # ويندوز
 
 - `Start-API.bat` – يشغّل الخادم ويفتح المتصفح.
 - `Start-Public.bat` – نفسه، ومعه رابط ngrok عام تشاركه
-  (`.venv/Scripts/python.exe fastapi_app.py --public`).
+  (`.venv/Scripts/python.exe main.py --public`).
 
 > **لأعضاء الفريق:** فهرس Supabase المشترك مبني من قبل. لا تسوّون الخطوة 5،
 > لأنها تحذف الجدول المشترك وتبنيه من جديد.
@@ -105,8 +105,8 @@ copy src\.env.example src\.env        # ويندوز
 
 ## 5. إعدادات الـ Environment Variables
 
-كل الإعدادات في `src/.env` (مستثنى من git — **لا ترفعه أبداً**). انسخ
-[`src/.env.example`](src/.env.example) وحط قيمك. مفاتيح الفريق الحقيقية
+كل الإعدادات في `backend/.env` (مستثنى من git — **لا ترفعه أبداً**). انسخ
+[`backend/.env.example`](backend/.env.example) وحط قيمك. مفاتيح الفريق الحقيقية
 تاخذها بشكل خاص، مو من المستودع.
 
 | المتغير | مطلوب؟ | وش هو | مثال / القيمة الافتراضية |
@@ -175,7 +175,7 @@ curl -X POST http://localhost:8000/api/chat \
 
 مسارات ثانية: `GET /api/health` (حالة الخادم)، `GET /api/starters`
 (الأسئلة المقترحة)، `/api/schedule/*` (مخطط الجدول). التصميم الكامل في
-[ARCHITECTURE.md](ARCHITECTURE.md).
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## 7. صور من المشروع والـ Demo
 
@@ -224,15 +224,33 @@ uv sync --extra eval
 
 | المسار | وش هو |
 | --- | --- |
-| `fastapi_app.py` | نقطة تشغيل الخادم (API + صفحات الويب على المنفذ 8000) |
-| `src/` | خط RAG: الإعدادات، الفهرسة، الاسترجاع، المصادر، أسئلة التوضيح |
-| `src/accounts/` | الحسابات، الجلسات، الأدوار، التذاكر، إدارة الوثائق |
-| `src/scheduling/` | مولّد الجداول (CSP) واستيراد السجل الأكاديمي |
+| `main.py` | نقطة تشغيل الخادم (API + صفحات الويب على المنفذ 8000) |
+| `backend/settings.py` | إعدادات النموذج والتضمين (تُقرأ من `backend/.env`) |
+| `backend/chatbot/` | الشات بوت: بناء الفهرس، البحث، توليد الإجابة، المصادر، أسئلة التوضيح |
+| `backend/document_loaders/` | قراءة ملفات PDF (نصية أو ممسوحة بـ OCR) |
+| `backend/accounts/` | الحسابات، الجلسات، الأدوار، التذاكر، إدارة الوثائق |
+| `backend/scheduling/` | مولّد الجداول (CSP) واستيراد السجل الأكاديمي |
 | `frontend/` | صفحات الويب: الدخول، الترحيب، الشات بوت، الجدول، الملف الشخصي، المرشد، المدير |
-| `docs/` | وثائق اللوائح الرسمية اللي تجي منها الإجابات |
+| `knowledge_base/` | وثائق اللوائح الرسمية اللي تجي منها الإجابات |
+| `data/course_offerings.xlsx` | الشعب المطروحة الافتراضية لمولّد الجداول |
+| `docs/` | توثيق المشروع: `ARCHITECTURE.md` والصور |
 | `scripts/ocr_pdf.py` | OCR لملفات PDF الممسوحة |
 | `tests/` | اختبارات pytest |
 | `evaluation/` | اختبارات RAGAS |
+
+### ملفات الشات بوت (`backend/chatbot/`)
+
+| الملف | وش يسوي |
+| --- | --- |
+| `chat_workflow.py` | يستقبل السؤال ويقرر: رد سريع، سؤال توضيح، أو بحث في الوثائق |
+| `query_engine.py` | أداة البحث اللي تجيب أقرب المقاطع وتمررها للنموذج |
+| `vector_store.py` | الاتصال بقاعدة المتجهات (Supabase pgvector) |
+| `build_index.py` | يقرأ `knowledge_base/` ويبني الفهرس |
+| `citation.py` | يضيف المصادر (اسم الملف والصفحة) للإجابة |
+| `clarify.py` | يكتشف الأسئلة الغامضة ويحوّلها لتذكرة إرشاد |
+| `quick_answers.py` | ردود جاهزة: التقويم، المتطلبات السابقة، الملفات |
+| `contacts.py` | إيميلات وأرقام التواصل في الكلية |
+| `student_style.py` | يفهم لهجة الطلاب ويحولها لمصطلحات رسمية |
 
 ## البنية باختصار
 

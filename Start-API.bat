@@ -18,5 +18,5 @@ if errorlevel 1 (
 )
 
 echo Starting Rushd on http://localhost:8000 ...
-".venv\Scripts\python.exe" fastapi_app.py --open %*
+".venv\Scripts\python.exe" main.py --open %*
 pause

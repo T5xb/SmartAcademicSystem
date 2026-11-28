@@ -18,8 +18,8 @@ assistant actually needs.
 
 Implements GP1 Use Case 2 (*Ask Academic Question via Chatbot*) and
 Use Case 3 (*Receive Source-Based Answer*). CSP study-schedule generation
-and transcript import are in `src/scheduling/` (section 7); accounts and
-role-based access (student, advisor, admin) are in `src/accounts/`.
+and transcript import are in `backend/scheduling/` (section 7); accounts and
+role-based access (student, advisor, admin) are in `backend/accounts/`.
 
 ## 2. Request flow
 
@@ -42,23 +42,23 @@ Qwen3.8 27B via Groq (OpenAI-compatible API)
 answer + "المصادر" section
 ```
 
-Files: [src/settings.py](src/settings.py) (models) →
-[src/index.py](src/index.py) (vector store) →
-[src/query.py](src/query.py) (retriever) →
-[src/citation.py](src/citation.py) (prompts + citations) →
-[src/clarify.py](src/clarify.py) (unclear questions, §4.6) →
-[src/workflow.py](src/workflow.py) (orchestration).
+Files: [backend/settings.py](../backend/settings.py) (models) →
+[backend/chatbot/vector_store.py](../backend/chatbot/vector_store.py) (vector store) →
+[backend/chatbot/query_engine.py](../backend/chatbot/query_engine.py) (retriever) →
+[backend/chatbot/citation.py](../backend/chatbot/citation.py) (prompts + citations) →
+[backend/chatbot/clarify.py](../backend/chatbot/clarify.py) (unclear questions, §4.6) →
+[backend/chatbot/chat_workflow.py](../backend/chatbot/chat_workflow.py) (orchestration).
 
 ## 3. Indexing pipeline (run once, `generate`)
 
-[src/generate.py](src/generate.py) loads `docs/`, chunks it, embeds it and
+[backend/chatbot/build_index.py](../backend/chatbot/build_index.py) loads `knowledge_base/`, chunks it, embeds it and
 writes to Supabase. Three loaders, because Arabic documents break the
 defaults:
 
 | Input | Problem | Solution |
 | --- | --- | --- |
-| Text PDFs | LlamaIndex's default pypdf reader scrambles RTL word order | PyMuPDF instead ([src/pdf_loader.py](src/pdf_loader.py)) |
-| Scanned PDF (35 pages) | No text layer at all — `get_text()` returned 0 chars | EasyOCR (ar+en) via [scripts/ocr_pdf.py](scripts/ocr_pdf.py), run manually once |
+| Text PDFs | LlamaIndex's default pypdf reader scrambles RTL word order | PyMuPDF instead ([backend/document_loaders/pdf_loader.py](../backend/document_loaders/pdf_loader.py)) |
+| Scanned PDF (35 pages) | No text layer at all — `get_text()` returned 0 chars | EasyOCR (ar+en) via [scripts/ocr_pdf.py](../scripts/ocr_pdf.py), run manually once |
 | `.docx` | none | `SimpleDirectoryReader` |
 
 Both PDF and OCR loaders emit **one Document per page**, so `page_label`
@@ -80,7 +80,7 @@ present. Overlap prevents an article being cut mid-sentence.
 answer (`_split_faq` in generate.py). Split by size, a one-line answer
 ended up at the tail of an unrelated chunk and ranked ninth — outside the
 top 8 (found by the RAGAS tests, §5). Built into table
-`data_academic_advising_v3`, which `src/.env` uses since the final RAGAS
+`data_academic_advising_v3`, which `backend/.env` uses since the final RAGAS
 run (the old v2 table is kept as a fallback).
 
 ## 4. Key decisions
@@ -104,7 +104,7 @@ pgvector fixes column width at creation).
 
 ### 4.2 LLM: Qwen3.8 27B, hosted, provider-agnostic
 
-Tried on real questions from `docs/` rather than chosen by reputation
+Tried on real questions from `knowledge_base/` rather than chosen by reputation
 (spot checks, not a scored benchmark):
 
 | Model | Outcome |
@@ -153,7 +153,7 @@ is now literally cosine similarity.
 scan. At this corpus size that is cheap, and it is more
 accurate — HNSW is approximate and can miss the true nearest chunk, which
 for a cited answer is a wrong-source risk. Revisit at thousands of chunks
-(parameters are in [src/index.py](src/index.py)).
+(parameters are in [backend/chatbot/vector_store.py](../backend/chatbot/vector_store.py)).
 
 ### 4.4 Two connection gotchas (both were silent failures)
 
@@ -172,7 +172,7 @@ for a cited answer is a wrong-source risk. Revisit at thousands of chunks
    concurrency — exactly what a shared demo produces. Fixed with
    `prepared_statement_cache_size=0` (SQLAlchemy's documented fix for
    pgbouncer-style poolers). See `sqlalchemy_urls` in
-   [src/index.py](src/index.py).
+   [backend/chatbot/vector_store.py](../backend/chatbot/vector_store.py).
 
 ### 4.5 Citations are built by code, never by the LLM
 
@@ -195,7 +195,7 @@ missing-waw spelling the OCR produces): 50 articles matched, zero noise.
 
 When the documents don't answer, or the message has no topic at all
 ("عندي مشكلة"، "ممكن سؤال؟"), the bot asks the student to clarify instead of
-sending them straight to advising ([src/clarify.py](src/clarify.py)):
+sending them straight to advising ([backend/chatbot/clarify.py](../backend/chatbot/clarify.py)):
 
 1. Detection: the model's no-answer sentinel (as before, emitted by the
    model, interpreted by code), or a message that only says "I have a
@@ -212,10 +212,10 @@ each question (`history` in `POST /api/chat`), so nothing is stored on the
 server. Clarifying replies carry a fixed marker (`🤔|`) that code, not the
 model, writes and later counts.
 
-**Advising tickets** ([src/accounts/tickets.py](src/accounts/tickets.py)):
+**Advising tickets** ([backend/accounts/tickets.py](../backend/accounts/tickets.py)):
 when the reply suggests a ticket, `/api/chat` also returns `ticket:
 {summary}`, which pre-fills the student's ticket form
-([frontend/shared/tickets.js](frontend/shared/tickets.js), a floating button
+([frontend/shared/tickets.js](../frontend/shared/tickets.js), a floating button
 on every student page). Tickets (`sas_tickets`) and their messages
 (`sas_ticket_messages`) live in the accounts database; the student's name and
 university ID are taken from the account. Statuses: `new` → `in_progress`
@@ -244,9 +244,9 @@ that fallback would have split our retrieved chunks across several needless
 Graduate-studies regulations use nearly the same wording as the
 undergraduate ones but different numbers (an academic warning below 3.75,
 not 2.00), so they ranked high and leaked into answers. `ScopeFilter`
-([src/query.py](src/query.py)) retrieves `TOP_K + 6` chunks, drops chunks
+([backend/chatbot/query_engine.py](../backend/chatbot/query_engine.py)) retrieves `TOP_K + 6` chunks, drops chunks
 from graduate-studies files unless the question mentions graduate studies,
-and keeps the best `TOP_K`. The prompt ([src/citation.py](src/citation.py))
+and keeps the best `TOP_K`. The prompt ([backend/chatbot/citation.py](../backend/chatbot/citation.py))
 also says the student is an undergraduate, to answer only what was asked,
 and to write a closing action line only when the context states it (the
 model had been inventing general advice). Rule questions that start with
@@ -260,7 +260,7 @@ terms.
 
 ## 5. Measured results
 
-Measured with a RAGAS-only suite ([evaluation/ragas_suite.py](evaluation/ragas_suite.py)):
+Measured with a RAGAS-only suite ([evaluation/ragas_suite.py](../evaluation/ragas_suite.py)):
 54 test cases over every task, run against the real server, index and
 model. RAG answers are scored on nine golden questions whose reference
 answers are copied from the official FAQ; the judge is gpt-oss-20b, a
@@ -300,7 +300,7 @@ quick answers under 0.1 s, five-course schedule 0.04 s. Concurrency is unmeasure
 ## 7. Study-schedule generator (CSP)
 
 `frontend/schedule-page` calls three routes on the same server
-([src/scheduling/api.py](src/scheduling/api.py)), so one `Start-API.bat`
+([backend/scheduling/api.py](../backend/scheduling/api.py)), so one `Start-API.bat`
 runs both the chatbot and the scheduler:
 
 | Route | What it does |
@@ -309,11 +309,11 @@ runs both the chatbot and the scheduler:
 | `POST /api/schedule/generate` | validates the selection, runs the CSP, returns schedules best-first |
 | `POST /api/schedule/transcript` | parses a transcript PDF (pdfplumber), maps its codes to plan codes, suggests next-term courses |
 
-The solver ([csp_scheduler.py](src/scheduling/csp_scheduler.py)) is a
+The solver ([csp_scheduler.py](../backend/scheduling/csp_scheduler.py)) is a
 backtracking CSP with node consistency, MRV, LCV and forward checking.
 Hard constraints: no lecture clash (H2), no two finals in the same slot
 (H3), open seats (H5), locked sections (H6), time window and minimum days
-off (H7). Before solving, [validation.py](src/scheduling/validation.py)
+off (H7). Before solving, [validation.py](../backend/scheduling/validation.py)
 checks the credit-hour limit, the 3-elective limit and, only after a
 transcript import, prerequisites. Schedules are ranked by
 `evaluate_schedule` (free days, idle gaps, morning preference, instructor

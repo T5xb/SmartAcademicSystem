@@ -53,7 +53,7 @@ for _stream in (sys.stdout, sys.stderr):
 
 from dotenv import load_dotenv  # noqa: E402
 
-load_dotenv("src/.env")
+load_dotenv("backend/.env")
 
 # A throwaway accounts database and backup folder, set before the app is imported.
 TMP_DIR = tempfile.mkdtemp(prefix="sas_ragas_")
@@ -328,7 +328,7 @@ for _item in GOLDEN:
 async def tc01(ctx: Ctx) -> Outcome:
     import httpx
 
-    from src.generate import _check_embedding
+    from backend.chatbot.build_index import _check_embedding
 
     ollama = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
     async with httpx.AsyncClient(timeout=30) as c:
@@ -356,9 +356,9 @@ async def tc01(ctx: Ctx) -> Outcome:
 
 
 @case("TC-02", "Vector database connection and index", "Condition testing (connection-string rules)",
-      "Supabase Postgres + pgvector (src/index.py)")
+      "Supabase Postgres + pgvector (backend/chatbot/vector_store.py)")
 async def tc02(ctx: Ctx) -> Outcome:
-    from src.index import count_indexed_chunks, sqlalchemy_urls
+    from backend.chatbot.vector_store import count_indexed_chunks, sqlalchemy_urls
 
     sync_url, async_url = sqlalchemy_urls(
         "postgresql://u:p@aws-0-x.pooler.supabase.com:6543/postgres?sslmode=require")
@@ -374,11 +374,11 @@ async def tc02(ctx: Ctx) -> Outcome:
 
 
 @case("TC-03", "Accounts database: users, sessions, chats, profiles", "Path testing (create -> read -> update -> delete)",
-      "SQLAlchemy accounts store (src/accounts/store.py, db.py)")
+      "SQLAlchemy accounts store (backend/accounts/store.py, db.py)")
 async def tc03(ctx: Ctx) -> Outcome:
     from datetime import timedelta
 
-    from src.accounts import store
+    from backend.accounts import store
 
     def flow():
         u = store.create_user("ragas.user", "RAGAS User", "student", "pass-12345")
@@ -411,9 +411,9 @@ async def tc03(ctx: Ctx) -> Outcome:
 
 
 @case("TC-04", "Password hashing and verification", "Condition testing (valid / wrong / malformed hash)",
-      "src/accounts/security.py")
+      "backend/accounts/security.py")
 async def tc04(ctx: Ctx) -> Outcome:
-    from src.accounts.security import hash_password, verify_password
+    from backend.accounts.security import hash_password, verify_password
 
     a, b = hash_password("test12345"), hash_password("test12345")
     observed = {
@@ -430,13 +430,13 @@ async def tc04(ctx: Ctx) -> Outcome:
 
 
 @case("TC-05", "Document ingestion (PDF loader and chunking settings)", "Code coverage (critical requirement)",
-      "src/pdf_loader.py (PyMuPDF), src/settings.py chunking")
+      "backend/document_loaders/pdf_loader.py (PyMuPDF), backend/settings.py chunking")
 async def tc05(ctx: Ctx) -> Outcome:
     from llama_index.core import Settings
 
-    from src.pdf_loader import load_pdf_as_documents
+    from backend.document_loaders.pdf_loader import load_pdf_as_documents
 
-    path = "docs/imamu_web/admission_registration/GPA_calculation_and_academic_warnings_EN.pdf"
+    path = "knowledge_base/imamu_web/admission_registration/GPA_calculation_and_academic_warnings_EN.pdf"
     docs = await asyncio.to_thread(load_pdf_as_documents, path)
     observed = {
         "pages_loaded>0": len(docs) > 0,
@@ -453,13 +453,13 @@ async def tc05(ctx: Ctx) -> Outcome:
 
 
 @case("TC-15", "Citation builder (code, not the LLM, writes sources)", "Condition testing (known id kept / unknown id dropped)",
-      "src/citation.py format_citations")
+      "backend/chatbot/citation.py format_citations")
 async def tc15(ctx: Ctx) -> Outcome:
     from llama_index.core.schema import NodeWithScore, TextNode
 
     node = TextNode(id_="n1", text="...", metadata={"file_name": "docs/a/لائحة.md", "page_label": "3",
                                                     "article": "المادة الثانية"})
-    from src.citation import format_citations
+    from backend.chatbot.citation import format_citations
 
     out = format_citations("الجواب [citation:n1] ونص آخر [citation:fake-id].",
                            [NodeWithScore(node=node, score=0.9)])
@@ -470,7 +470,7 @@ async def tc15(ctx: Ctx) -> Outcome:
 
 
 @case("TC-16", "Out-of-scope question -> clarifying reply", "Path testing (retrieval -> LLM no-answer sentinel -> clarify)",
-      "Workflow router, LLM sentinel, src/clarify.py")
+      "Workflow router, LLM sentinel, backend/chatbot/clarify.py")
 async def tc16(ctx: Ctx) -> Outcome:
     q = "كم سعر تذكرة الطيران من الرياض إلى جدة؟"
     response, ticket = await ctx.workflow.respond(q, [])
@@ -490,7 +490,7 @@ async def _route(ctx: Ctx, msg: str, history=None):
 
 
 @case("TC-17", "Small talk: greeting", "Condition testing (small_talk_reply branch)",
-      "Workflow router, src/student_style.py")
+      "Workflow router, backend/chatbot/student_style.py")
 async def tc17(ctx: Ctx) -> Outcome:
     r, _, route = await _route(ctx, "السلام عليكم")
     out = await presence_check("السلام عليكم", r, ["وعليكم السلام", "مساعد الإرشاد الأكاديمي"], route)
@@ -500,7 +500,7 @@ async def tc17(ctx: Ctx) -> Outcome:
 
 
 @case("TC-18", "Small talk: thanks", "Condition testing (small_talk_reply branch)",
-      "Workflow router, src/student_style.py")
+      "Workflow router, backend/chatbot/student_style.py")
 async def tc18(ctx: Ctx) -> Outcome:
     r, _, route = await _route(ctx, "شكرا")
     out = await presence_check("شكرا", r, ["الله يعافيك"], route)
@@ -510,21 +510,21 @@ async def tc18(ctx: Ctx) -> Outcome:
 
 
 @case("TC-19", "Calendar date question", "Condition testing (date_reply branch)",
-      "src/quick_answers.py date_reply + academic calendar file")
+      "backend/chatbot/quick_answers.py date_reply + academic calendar file")
 async def tc19(ctx: Ctx) -> Outcome:
     r, _, route = await _route(ctx, "متى ينتهي الحذف؟")
     return await presence_check("متى ينتهي الحذف؟", r, ["الانسحاب", "التقويم الدراسي"], route)
 
 
 @case("TC-20", "Course prerequisite question", "Condition testing (prereq_reply branch)",
-      "src/quick_answers.py prereq_reply + CS study plan")
+      "backend/chatbot/quick_answers.py prereq_reply + CS study plan")
 async def tc20(ctx: Ctx) -> Outcome:
     r, _, route = await _route(ctx, "وش متطلب تراكيب البيانات؟")
     return await presence_check("وش متطلب تراكيب البيانات؟", r, ["عال 1241", "البرمجة الشيئية"], route)
 
 
 @case("TC-21", "Contact e-mail question", "Condition testing (email_reply branch)",
-      "src/contacts.py + college contact directory")
+      "backend/chatbot/contacts.py + college contact directory")
 async def tc21(ctx: Ctx) -> Outcome:
     q = "ايميل الارشاد الاكاديمي علوم الحاسب"
     r, _, route = await _route(ctx, q)
@@ -532,7 +532,7 @@ async def tc21(ctx: Ctx) -> Outcome:
 
 
 @case("TC-22", "Study-plan file request", "Condition testing (file_reply branch)",
-      "src/quick_answers.py file_reply, /data static mount")
+      "backend/chatbot/quick_answers.py file_reply, /data static mount")
 async def tc22(ctx: Ctx) -> Outcome:
     q = "ابي خطة علوم الحاسب"
     r, _, route = await _route(ctx, q)
@@ -548,9 +548,9 @@ async def tc22(ctx: Ctx) -> Outcome:
 
 
 @case("TC-23", "Vague message -> first clarifying question", "Condition testing (is_vague branch, no retrieval)",
-      "src/clarify.py is_vague / clarify_reply")
+      "backend/chatbot/clarify.py is_vague / clarify_reply")
 async def tc23(ctx: Ctx) -> Outcome:
-    from src.clarify import is_vague
+    from backend.chatbot.clarify import is_vague
 
     r, ticket, route = await _route(ctx, "عندي مشكلة")
     observed = {
@@ -567,7 +567,7 @@ async def tc23(ctx: Ctx) -> Outcome:
 
 
 @case("TC-24", "Clarify twice -> advising ticket draft", "Path testing (attempt 1 -> attempt 2 -> ticket)",
-      "src/clarify.py, workflow router")
+      "backend/chatbot/clarify.py, workflow router")
 async def tc24(ctx: Ctx) -> Outcome:
     history = [
         {"role": "user", "text": "عندي مشكلة بالتسجيل"},
@@ -586,9 +586,9 @@ async def tc24(ctx: Ctx) -> Outcome:
 
 
 @case("TC-25", "Dialect wording -> official terms (query expansion)", "Condition testing (formal_terms / bare keyword)",
-      "src/student_style.py expand_query")
+      "backend/chatbot/student_style.py expand_query")
 async def tc25(ctx: Ctx) -> Outcome:
-    from src.student_style import expand_query
+    from backend.chatbot.student_style import expand_query
 
     q = "ابي احذف مادة"
     r = expand_query(q)
@@ -596,7 +596,7 @@ async def tc25(ctx: Ctx) -> Outcome:
 
 
 @case("TC-26", "Greeting + question in one message", "Path testing (greeting prefix + shortcut answer)",
-      "src/student_style.py with_greeting, quick answers")
+      "backend/chatbot/student_style.py with_greeting, quick answers")
 async def tc26(ctx: Ctx) -> Outcome:
     q = "السلام عليكم، وش متطلب تراكيب البيانات؟"
     r, _, route = await _route(ctx, q)
@@ -621,10 +621,10 @@ def _clash_free(picks, by_code) -> bool:
 
 
 @case("TC-27", "Course catalogue for the schedule page", "Code coverage (critical requirement)",
-      "src/scheduling/service.py catalog, course_data.py")
+      "backend/scheduling/service.py catalog, course_data.py")
 async def tc27(ctx: Ctx) -> Outcome:
-    from src.scheduling import service
-    from src.scheduling.course_data import course_db
+    from backend.scheduling import service
+    from backend.scheduling.course_data import course_db
 
     cat = service.catalog()
     observed = {
@@ -639,8 +639,8 @@ async def tc27(ctx: Ctx) -> Outcome:
 @case("TC-28", "Generate conflict-free schedules", "Path testing (selection -> validation -> CSP -> ranking)",
       "service.generate, validation.py, StudentCSPScheduler, evaluate_schedule")
 async def tc28(ctx: Ctx) -> Outcome:
-    from src.scheduling import service
-    from src.scheduling.service import COURSE_BY_CODE
+    from backend.scheduling import service
+    from backend.scheduling.service import COURSE_BY_CODE
 
     codes = ["ريض 1112", "عال 1140", "احص 1011", "عال 1111"]
     res = service.generate(codes)
@@ -660,7 +660,7 @@ async def tc28(ctx: Ctx) -> Outcome:
 @case("TC-29", "Credit-hour limit", "Condition testing (total > max_credit_hours)",
       "validation.check_credit_hours")
 async def tc29(ctx: Ctx) -> Outcome:
-    from src.scheduling import service
+    from backend.scheduling import service
 
     over = service.generate(["ريض 1112", "ريض 1113", "عال 1140"], max_credit_hours=10)
     within = service.generate(["ريض 1112", "عال 1140"], max_credit_hours=10)
@@ -672,7 +672,7 @@ async def tc29(ctx: Ctx) -> Outcome:
 @case("TC-30", "Elective-pool limit (max 3)", "Condition testing (electives > 3)",
       "validation.check_elective_pool_limit")
 async def tc30(ctx: Ctx) -> Outcome:
-    from src.scheduling import service
+    from backend.scheduling import service
 
     four = service.generate(["عال 1424", "عال 1425", "عال 1426", "عال 1433"])
     three = service.generate(["عال 1424", "عال 1425", "عال 1426"])
@@ -684,7 +684,7 @@ async def tc30(ctx: Ctx) -> Outcome:
 @case("TC-31", "Prerequisite check after transcript import", "Condition testing (completed_courses None vs given)",
       "validation.check_prerequisites, service.generate")
 async def tc31(ctx: Ctx) -> Outcome:
-    from src.scheduling import service
+    from backend.scheduling import service
 
     unknown_history = service.generate(["عال 1242"])
     missing = service.generate(["عال 1242"], completed_courses=[])
@@ -698,7 +698,7 @@ async def tc31(ctx: Ctx) -> Outcome:
 @case("TC-32", "Unknown course code / invalid lock", "Condition testing (input validation)",
       "service._target_courses, service.generate")
 async def tc32(ctx: Ctx) -> Outcome:
-    from src.scheduling import service
+    from backend.scheduling import service
 
     def raises(fn) -> bool:
         try:
@@ -716,7 +716,7 @@ async def tc32(ctx: Ctx) -> Outcome:
 @case("TC-33", "Hard constraint H2: lecture clash", "Condition testing (_is_conflict)",
       "StudentCSPScheduler")
 async def tc33(ctx: Ctx) -> Outcome:
-    from src.scheduling import service
+    from backend.scheduling import service
 
     # Two sections of different courses that meet at the same time, read from
     # the current course data (the admin's Excel file can change the times).
@@ -738,7 +738,7 @@ async def tc33(ctx: Ctx) -> Outcome:
 @case("TC-34", "Hard constraint H3: final-exam clash", "Condition testing (_exam_clash)",
       "StudentCSPScheduler, models.parse_exam_datetime")
 async def tc34(ctx: Ctx) -> Outcome:
-    from src.scheduling import service
+    from backend.scheduling import service
 
     res = service.generate(["عال 1241", "عال 1242"])  # both finals 20-12-2026 08:00
     observed = {"schedules": len(res["schedules"]), "failure_reason_given": bool(res["failure_reason"])}
@@ -749,7 +749,7 @@ async def tc34(ctx: Ctx) -> Outcome:
 @case("TC-35", "Hard constraints H6/H7: locked section and time window", "Condition testing (node consistency)",
       "StudentCSPScheduler._initial_domain")
 async def tc35(ctx: Ctx) -> Outcome:
-    from src.scheduling import service
+    from backend.scheduling import service
 
     locked = service.generate(["عال 1241"], locks={"عال 1241": "C6"})
     window = service.generate(["عال 1100"], time_from="10:00", time_to="24:00")
@@ -768,7 +768,7 @@ async def tc35(ctx: Ctx) -> Outcome:
 @case("TC-36", "Transcript import -> completed, eligible, suggested courses", "Path testing (PDF -> parser -> code mapping -> suggestions)",
       "transcript_parser.py (pdfplumber), code_mapping.py, service.import_transcript")
 async def tc36(ctx: Ctx) -> Outcome:
-    from src.scheduling import service
+    from backend.scheduling import service
 
     pdf = make_transcript_pdf()
     res = service.import_transcript(io.BytesIO(pdf))
@@ -822,9 +822,9 @@ def make_transcript_pdf() -> bytes:
 
 
 @case("TC-37", "Transcript code mapping (old/new English codes -> plan codes)", "Condition testing (mapped / unmapped)",
-      "src/scheduling/code_mapping.py")
+      "backend/scheduling/code_mapping.py")
 async def tc37(ctx: Ctx) -> Outcome:
-    from src.scheduling.code_mapping import map_transcript_codes
+    from backend.scheduling.code_mapping import map_transcript_codes
 
     mapped, unmapped = map_transcript_codes({"CS 252", "CS 1242", "CS 1141", "QUR 1001"})
     return await facts_check("{CS 252, CS 1242, CS 1141, QUR 1001}",
@@ -838,7 +838,7 @@ STUDENT, STUDENT_2, ADVISOR, ADMIN = "441000001", "441000002", "advisor", "admin
 
 
 @case("TC-38", "Server health and start-up", "Code coverage (critical requirement)",
-      "fastapi_app.py lifespan, /api/health, /api/starters, / redirect")
+      "main.py lifespan, /api/health, /api/starters, / redirect")
 async def tc38(ctx: Ctx) -> Outcome:
     c = await ctx.client(None)
     health = (await c.get("/api/health")).json()
@@ -882,7 +882,7 @@ async def tc39(ctx: Ctx) -> Outcome:
 
 
 @case("TC-40", "Role-based access control", "Condition testing (role checks per route)",
-      "src/accounts/deps.py require_roles, accounts API")
+      "backend/accounts/deps.py require_roles, accounts API")
 async def tc40(ctx: Ctx) -> Outcome:
     anon, st, adv, adm = (await ctx.client(None), await ctx.client(STUDENT),
                           await ctx.client(ADVISOR), await ctx.client(ADMIN))
@@ -925,7 +925,7 @@ async def tc41(ctx: Ctx) -> Outcome:
 
 
 @case("TC-42", "Chat rate limit", "Condition testing (requests per minute > CHAT_RATE_LIMIT)",
-      "fastapi_app._check_chat_rate")
+      "main._check_chat_rate")
 async def tc42(ctx: Ctx) -> Outcome:
     app = ctx.app_module
     saved = app.CHAT_RATE_LIMIT
@@ -978,7 +978,7 @@ async def tc44(ctx: Ctx) -> Outcome:
 
 
 @case("TC-45", "Advising tickets: student -> advisor", "Path testing (open -> reply & resolve -> read)",
-      "/api/tickets, /api/advisor/tickets, src/accounts/tickets.py")
+      "/api/tickets, /api/advisor/tickets, backend/accounts/tickets.py")
 async def tc45(ctx: Ctx) -> Outcome:
     st, adv = await ctx.client(STUDENT), await ctx.client(ADVISOR)
     made = await st.post("/api/tickets", json={"title": "تسجيل مقرر", "message": "ما قدرت أسجل مقرر عال 1100 في البوابة"})
@@ -1045,13 +1045,13 @@ async def tc47(ctx: Ctx) -> Outcome:
 
 
 @case("TC-48", "Admin source-document management", "Condition testing (allowed type / path traversal / duplicate)",
-      "src/accounts/documents.py (/api/admin/files)")
+      "backend/accounts/documents.py (/api/admin/files)")
 async def tc48(ctx: Ctx) -> Outcome:
     adm = await ctx.client(ADMIN)
     sandbox = os.path.join(TMP_DIR, "docs")
     os.makedirs(os.path.join(sandbox, "regs"), exist_ok=True)
     saved = os.environ.get("DATA_DIR")
-    os.environ["DATA_DIR"] = sandbox  # the real docs/ folder is never touched
+    os.environ["DATA_DIR"] = sandbox  # the real knowledge_base/ folder is never touched
     try:
         up = await adm.post("/api/admin/files", data={"folder": "regs"},
                             files={"file": ("rule.md", "# مادة\nنص".encode(), "text/markdown")})
@@ -1263,12 +1263,12 @@ async def tc50(ctx: Ctx) -> Outcome:
 async def start_server(ctx: Ctx):
     import uvicorn
 
-    import fastapi_app
-    from src.accounts import store
+    import main
+    from backend.accounts import store
 
-    ctx.app_module = fastapi_app
+    ctx.app_module = main
     ctx.password = os.getenv("PRESET_PASSWORD", "").strip() or store.DEFAULT_PRESET_PASSWORD
-    config = uvicorn.Config(fastapi_app.app, host="127.0.0.1", port=PORT, log_level="warning", lifespan="on")
+    config = uvicorn.Config(main.app, host="127.0.0.1", port=PORT, log_level="warning", lifespan="on")
     server = uvicorn.Server(config)
     task = asyncio.create_task(server.serve())
     t0 = time.monotonic()
@@ -1279,7 +1279,7 @@ async def start_server(ctx: Ctx):
             raise TimeoutError("server did not start in 240 s")
         await asyncio.sleep(0.2)
     log.info("Server up on %s in %.1fs", ctx.base, time.monotonic() - t0)
-    ctx.workflow = fastapi_app.workflow
+    ctx.workflow = main.workflow
     ctx.recorder = RecordingTool(ctx.workflow._query_engine_tool)
     ctx.workflow._query_engine_tool = ctx.recorder
     return server, task

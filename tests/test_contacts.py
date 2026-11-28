@@ -1,4 +1,4 @@
-from src.contacts import email_reply
+from backend.chatbot.contacts import email_reply
 
 
 def test_cs_department_gets_cs_emails_not_is():

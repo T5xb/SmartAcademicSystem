@@ -15,17 +15,17 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-load_dotenv("src/.env")
+load_dotenv("backend/.env")
 
 # Imported after load_dotenv() so DATA_DIR picks up an .env override, if any.
-from src.accounts import documents, store  # noqa: E402
-from src.accounts.api import router as accounts_router  # noqa: E402
-from src.accounts.deps import current_user  # noqa: E402
-from src.accounts.tickets import router as tickets_router  # noqa: E402
-from src.clarify import MAX_HISTORY  # noqa: E402
-from src.index import DATA_DIR  # noqa: E402
-from src.scheduling.api import admin_router as courses_admin_router  # noqa: E402
-from src.scheduling.api import router as schedule_router  # noqa: E402
+from backend.accounts import documents, store  # noqa: E402
+from backend.accounts.api import router as accounts_router  # noqa: E402
+from backend.accounts.deps import current_user  # noqa: E402
+from backend.accounts.tickets import router as tickets_router  # noqa: E402
+from backend.chatbot.clarify import MAX_HISTORY  # noqa: E402
+from backend.chatbot.vector_store import DATA_DIR  # noqa: E402
+from backend.scheduling.api import admin_router as courses_admin_router  # noqa: E402
+from backend.scheduling.api import router as schedule_router  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("gp2-chatbot")
@@ -37,7 +37,7 @@ starter_questions: list = []
 
 def _load_workflow() -> None:
     global workflow
-    from src.workflow import create_workflow
+    from backend.chatbot.chat_workflow import create_workflow
 
     workflow = create_workflow()
 
@@ -69,7 +69,7 @@ async def lifespan(app: FastAPI):
     linked = store.assign_unlinked_once()
     if linked:
         logger.info("Gave %d existing students an academic advisor", linked)
-    from src.accounts.samples import seed_sample_records
+    from backend.accounts.samples import seed_sample_records
 
     sampled = seed_sample_records()
     if sampled:
@@ -232,7 +232,7 @@ def _start_public_tunnel(port: int) -> str | None:
     """
     Open an ngrok tunnel to this server and return its public https URL.
 
-    Uses NGROK_AUTHTOKEN from src/.env, or a token already saved in ngrok's
+    Uses NGROK_AUTHTOKEN from backend/.env, or a token already saved in ngrok's
     own config. NGROK_DOMAIN (optional) pins a free static ngrok domain so
     the link stays the same between runs.
     """
@@ -266,7 +266,7 @@ if __name__ == "__main__":
         if public_url:
             print(f">>> Public (share it):     {public_url}\n", flush=True)
         else:
-            print(">>> No public link: check NGROK_AUTHTOKEN in src/.env\n", flush=True)
+            print(">>> No public link: check NGROK_AUTHTOKEN in backend/.env\n", flush=True)
 
     # --no-open wins, so the auto-start shortcut doesn't pop a browser at login.
     if "--open" in sys.argv and "--no-open" not in sys.argv:
