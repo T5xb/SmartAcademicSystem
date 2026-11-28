@@ -12,7 +12,6 @@ output
 .venv/
 
 # Editor / OS / tooling clutter.
-.claude/
 Thumbs.db
 .DS_Store
 
