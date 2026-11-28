@@ -1,177 +1,171 @@
-# Smart Academic Advising System (GP2, Group M3)
+# نظام الإرشاد الأكاديمي الذكي (مشروع التخرج GP2، المجموعة M3)
 
-A web system for students, academic advisors and admins at the College of
-Computer and Information Sciences, Imam Mohammad Ibn Saud Islamic University
-(IMSIU). Its core is an Arabic RAG chatbot that answers questions about the
-university's academic regulations **only from the official documents**, with a
-citation (document, page and article) for every answer.
+نظام ويب للطلاب والمرشدين الأكاديميين ومدير النظام في كلية علوم الحاسب
+والمعلومات بجامعة الإمام محمد بن سعود الإسلامية. أساسه شات بوت عربي (RAG)
+يجاوب على أسئلة اللوائح الأكاديمية **من الوثائق الرسمية فقط**، ويذكر مع كل
+إجابة مصدرها (الوثيقة والصفحة والمادة).
 
 ---
 
-## 1. The problem and what the project does
+## 1. وصف المشروع والمشكلة اللي يحلها
 
-Students ask the same regulation questions again and again (withdrawal,
-academic warning, internal transfer, study plans...). The answers are spread
-over dozens of PDFs and web pages, often scanned, and advisors spend their
-time answering them by hand. General chatbots make answers up.
+الطلاب يسألون نفس أسئلة اللوائح كل فصل (الانسحاب، الإنذار الأكاديمي، التحويل
+الداخلي، الخطط الدراسية...). الإجابات موزعة على عشرات ملفات PDF وصفحات الموقع،
+وكثير منها ممسوح ضوئياً، والمرشدون يضيع وقتهم في الرد عليها يدوياً. والشات
+بوتات العامة تؤلّف إجابات غير صحيحة.
 
-This system:
+النظام:
 
-- **Answers regulation questions in Arabic** from the official IMSIU documents
-  in [`docs/`](docs/), and shows where each answer came from. If the documents
-  don't answer a question, it says so instead of guessing.
-- **Asks the student to clarify** an unclear question (up to 2 times), then
-  offers to open an **advising ticket** with the student's own academic advisor.
-- **Builds a study schedule** for next semester with a constraint solver (CSP),
-  from the student's transcript and the offered course sections.
-- Gives **advisors** a ticket inbox and each student's academic profile, and
-  gives **admins** document management (upload, replace, OCR) and accounts.
+- **يجاوب على أسئلة اللوائح بالعربي** من وثائق الجامعة الرسمية في
+  [`docs/`](docs/)، ويوضح من وين جات كل إجابة. وإذا الوثائق ما فيها الجواب،
+  يقول كذا بدل ما يخمّن.
+- **يطلب من الطالب توضيح** السؤال إذا كان غير واضح (مرتين بالكثير)، وبعدها
+  يقترح فتح **تذكرة إرشاد** مع المرشد الأكاديمي الخاص بالطالب.
+- **يبني جدول الفصل القادم** باستخدام حلّال قيود (CSP)، من السجل الأكاديمي
+  للطالب والشعب المطروحة.
+- يعطي **المرشد** صندوق تذاكر وملف كل طالب الأكاديمي، ويعطي **مدير النظام**
+  إدارة الوثائق (رفع، استبدال، OCR) وإدارة الحسابات.
 
-## 2. Technologies and versions
+## 2. التقنيات المستخدمة ونسخها
 
-| part | technology | version |
+| الجزء | التقنية | النسخة |
 | --- | --- | --- |
-| Language | Python | 3.11 – 3.13 |
-| Backend API | FastAPI + Uvicorn | FastAPI 0.115+, Uvicorn 0.30+ |
-| RAG framework | LlamaIndex | core 0.14.x |
-| Answer model (default) | Qwen3.8 27B via Groq (any OpenAI-compatible API) | `qwen/qwen3.8-27b` |
-| Offline fallback model | Ollama `llama3.2:3b` | — |
-| Embeddings | Ollama `bge-m3` (1024-dim, multilingual) | — |
-| Vector store + app database | Supabase Postgres + pgvector | — |
-| PDF reading / OCR | PyMuPDF 1.28+, pdfplumber 0.11+, EasyOCR 1.7+ | — |
-| Frontend | Plain HTML, CSS and JavaScript (no build step) | — |
-| Public link (optional) | ngrok via pyngrok | 7.x |
-| Package manager | uv | latest |
-| Tests | pytest 8.3+, RAGAS 0.4.3 | — |
+| لغة البرمجة | Python | 3.11 – 3.13 |
+| الخادم (API) | FastAPI + Uvicorn | FastAPI 0.115+، Uvicorn 0.30+ |
+| إطار RAG | LlamaIndex | core 0.14.x |
+| نموذج الإجابة (الافتراضي) | Qwen3.8 27B عبر Groq (أو أي API متوافق مع OpenAI) | `qwen/qwen3.8-27b` |
+| النموذج الاحتياطي بدون إنترنت | Ollama `llama3.2:3b` | — |
+| التضمين (Embeddings) | Ollama `bge-m3` (1024 بُعد، متعدد اللغات) | — |
+| قاعدة المتجهات وقاعدة بيانات النظام | Supabase Postgres + pgvector | — |
+| قراءة PDF وOCR | PyMuPDF 1.28+، pdfplumber 0.11+، EasyOCR 1.7+ | — |
+| الواجهة | HTML وCSS وJavaScript عادي (بدون build) | — |
+| الرابط العام (اختياري) | ngrok عبر pyngrok | 7.x |
+| مدير الحزم | uv | آخر نسخة |
+| الاختبارات | pytest 8.3+، RAGAS 0.4.3 | — |
 
-Exact versions are pinned in [`pyproject.toml`](pyproject.toml) and
-[`uv.lock`](uv.lock).
+النسخ الدقيقة مثبتة في [`pyproject.toml`](pyproject.toml) و[`uv.lock`](uv.lock).
 
-## 3. Requirements and dependencies
+## 3. متطلبات التشغيل والـ Dependencies
 
-Install these first:
+ثبّت هذي أولاً:
 
-- **Python 3.11, 3.12 or 3.13**
+- **Python 3.11 أو 3.12 أو 3.13**
 - **[uv](https://docs.astral.sh/uv/)** – `python -m pip install uv`
-- **[Ollama](https://ollama.com/download)** – runs the embedding model locally
-  (about 1.2 GB for `bge-m3`)
-- **A Supabase project** (free tier is enough) – holds the vector index and
-  the accounts, chats and tickets
-- **A Groq API key** (free) – https://console.groq.com/keys
-- *(optional)* an **ngrok** account for a public link
+- **[Ollama](https://ollama.com/download)** – يشغّل نموذج التضمين على جهازك
+  (حوالي 1.2 جيجا لـ `bge-m3`)
+- **مشروع Supabase** (المجاني يكفي) – فيه فهرس البحث والحسابات والمحادثات والتذاكر
+- **مفتاح Groq API** (مجاني) – https://console.groq.com/keys
+- *(اختياري)* حساب **ngrok** للرابط العام
 
-Python packages are installed by `uv sync` from `pyproject.toml`. Extra groups:
-`dev` (pytest, mypy) and `eval` (RAGAS).
+مكتبات Python تتثبت بـ `uv sync` من `pyproject.toml`. فيه مجموعتين إضافيتين:
+`dev` (pytest وmypy) و`eval` (RAGAS).
 
-## 4. Installation and running, step by step
+## 4. خطوات التثبيت والتشغيل بالترتيب
 
 ```bash
-# 1) Get the code
+# 1) نزّل الكود
 git clone https://github.com/T5xb/SmartAcademicSystem.git
 cd SmartAcademicSystem
 
-# 2) Install Python packages (creates .venv)
+# 2) ثبّت مكتبات Python (ينشئ .venv)
 python -m pip install uv
 uv sync --extra dev
 
-# 3) Download the embedding model
+# 3) نزّل نموذج التضمين
 ollama pull bge-m3
 
-# 4) Create your settings file, then fill it in (see section 5)
-copy src\.env.example src\.env        # Windows
-# cp src/.env.example src/.env        # macOS / Linux
+# 4) أنشئ ملف الإعدادات وعبّه (شوف القسم 5)
+copy src\.env.example src\.env        # ويندوز
+# cp src/.env.example src/.env        # ماك / لينكس
 
-# 5) Build the search index from docs/ (first time only)
+# 5) ابنِ فهرس البحث من docs/ (أول مرة بس)
 .venv/Scripts/python.exe -c "from src.generate import generate_index; generate_index()"
 
-# 6) Start the server
+# 6) شغّل الخادم
 .venv/Scripts/python.exe fastapi_app.py
 ```
 
-Then open **http://localhost:8000** and sign in (see section 6).
+بعدها افتح **http://localhost:8000** وسجّل دخول (شوف القسم 6).
 
-On Windows you can double-click instead of step 6:
+على ويندوز تقدر بدل الخطوة 6 تضغط مرتين على:
 
-- `Start-API.bat` – starts the server and opens the browser.
-- `Start-Public.bat` – the same, plus a public ngrok link to share
+- `Start-API.bat` – يشغّل الخادم ويفتح المتصفح.
+- `Start-Public.bat` – نفسه، ومعه رابط ngrok عام تشاركه
   (`.venv/Scripts/python.exe fastapi_app.py --public`).
 
-> **Teammates:** the team's Supabase index is already built. Skip step 5 —
-> it drops and rebuilds the shared table.
+> **لأعضاء الفريق:** فهرس Supabase المشترك مبني من قبل. لا تسوّون الخطوة 5،
+> لأنها تحذف الجدول المشترك وتبنيه من جديد.
 
-Notes:
+ملاحظات:
 
-- Open the pages from the server address, not from disk: the sign-in cookie
-  only works with the server the page came from.
-- Step 5 rebuilds the `data_academic_advising` table from scratch every time.
-  The admin page can also rebuild it after documents change.
+- افتح الصفحات من عنوان الخادم، مو من الملفات على الجهاز: كوكي تسجيل الدخول
+  يشتغل بس مع الخادم اللي جات منه الصفحة.
+- الخطوة 5 تبني جدول `data_academic_advising` من الصفر كل مرة. وصفحة مدير
+  النظام تقدر تعيد بناءه بعد تغيير الوثائق.
 
-## 5. Environment variables
+## 5. إعدادات الـ Environment Variables
 
-All settings live in `src/.env` (git-ignored — **never commit it**). Copy
-[`src/.env.example`](src/.env.example) and fill in your own values. Get the
-team's real keys privately, never through the repository.
+كل الإعدادات في `src/.env` (مستثنى من git — **لا ترفعه أبداً**). انسخ
+[`src/.env.example`](src/.env.example) وحط قيمك. مفاتيح الفريق الحقيقية
+تاخذها بشكل خاص، مو من المستودع.
 
-| variable | required | what it is | example / default |
+| المتغير | مطلوب؟ | وش هو | مثال / القيمة الافتراضية |
 | --- | --- | --- | --- |
-| `LLM_PROVIDER` | no | `hosted` or `ollama`; blank = `hosted` if a key exists | `hosted` |
-| `LLM_API_BASE` | yes (hosted) | OpenAI-compatible API address | `https://api.groq.com/openai/v1` |
-| `LLM_API_KEY` | yes (hosted) | your API key | `<your-groq-key>` |
-| `LLM_MODEL` | yes (hosted) | model name | `qwen/qwen3.8-27b` |
-| `MODEL` | no | local Ollama model for the offline fallback | `llama3.2:3b` |
-| `EMBEDDING_PROVIDER` | no | `ollama` (local) or `openai` | `ollama` |
-| `EMBEDDING_MODEL` | no | embedding model | `bge-m3` |
-| `EMBED_DIM` | no | vector width, must match the model | `1024` |
-| `OLLAMA_BASE_URL` | no | Ollama address | `http://127.0.0.1:11434` |
-| `SUPABASE_DB_URL` | **yes** | Supabase Postgres connection string (Project Settings → Database → URI) | `postgresql://postgres.<ref>:<password>@<host>:5432/postgres` |
-| `PGVECTOR_TABLE` | no | index table name | `academic_advising_v3` |
-| `TOP_K` | no | document chunks retrieved per question | `8` |
-| `MAX_CLARIFY_ATTEMPTS` | no | clarifying questions before suggesting a ticket | `2` |
-| `PRESET_PASSWORD` | no | password of the preset accounts | `test12345` |
-| `NEXT_PUBLIC_STARTER_QUESTIONS` | no | suggested questions on the chat page (JSON list) | see `.env.example` |
-| `CHAT_RATE_LIMIT` | no | chat questions per minute per address (0 = off) | `60` |
-| `LOGIN_ATTEMPTS` | no | wrong passwords allowed per 5 minutes (0 = off) | `8` |
-| `CORS_ORIGINS` | no | other sites allowed to call the API (comma-separated) | — |
-| `NGROK_AUTHTOKEN` | no | for the public link | `<your-ngrok-token>` |
-| `NGROK_DOMAIN` | no | free ngrok static domain, keeps the same link | — |
-| `RAGAS_JUDGE_MODEL` | no | judge model for the RAGAS tests | `openai/gpt-oss-20b` |
+| `LLM_PROVIDER` | لا | `hosted` أو `ollama`؛ إذا فاضي يختار `hosted` لو فيه مفتاح | `hosted` |
+| `LLM_API_BASE` | نعم (hosted) | عنوان API المتوافق مع OpenAI | `https://api.groq.com/openai/v1` |
+| `LLM_API_KEY` | نعم (hosted) | مفتاحك | `<your-groq-key>` |
+| `LLM_MODEL` | نعم (hosted) | اسم النموذج | `qwen/qwen3.8-27b` |
+| `MODEL` | لا | نموذج Ollama المحلي الاحتياطي | `llama3.2:3b` |
+| `EMBEDDING_PROVIDER` | لا | `ollama` (محلي) أو `openai` | `ollama` |
+| `EMBEDDING_MODEL` | لا | نموذج التضمين | `bge-m3` |
+| `EMBED_DIM` | لا | عدد أبعاد المتجه، لازم يطابق النموذج | `1024` |
+| `OLLAMA_BASE_URL` | لا | عنوان Ollama | `http://127.0.0.1:11434` |
+| `SUPABASE_DB_URL` | **نعم** | رابط اتصال Supabase Postgres (Project Settings ← Database ← URI) | `postgresql://postgres.<ref>:<password>@<host>:5432/postgres` |
+| `PGVECTOR_TABLE` | لا | اسم جدول الفهرس | `academic_advising_v3` |
+| `TOP_K` | لا | عدد المقاطع المسترجعة لكل سؤال | `8` |
+| `MAX_CLARIFY_ATTEMPTS` | لا | عدد أسئلة التوضيح قبل اقتراح التذكرة | `2` |
+| `PRESET_PASSWORD` | لا | كلمة مرور الحسابات الجاهزة | `test12345` |
+| `NEXT_PUBLIC_STARTER_QUESTIONS` | لا | الأسئلة المقترحة في صفحة الشات (قائمة JSON) | شوف `.env.example` |
+| `CHAT_RATE_LIMIT` | لا | عدد الأسئلة بالدقيقة لكل عنوان (0 = بدون حد) | `60` |
+| `LOGIN_ATTEMPTS` | لا | محاولات كلمة المرور الخاطئة المسموحة كل 5 دقايق (0 = بدون حد) | `8` |
+| `CORS_ORIGINS` | لا | المواقع الثانية المسموح لها تكلم الـ API (مفصولة بفواصل) | — |
+| `NGROK_AUTHTOKEN` | لا | للرابط العام | `<your-ngrok-token>` |
+| `NGROK_DOMAIN` | لا | دومين ngrok ثابت مجاني، يخلي الرابط نفسه كل مرة | — |
+| `RAGAS_JUDGE_MODEL` | لا | النموذج الحَكَم في اختبارات RAGAS | `openai/gpt-oss-20b` |
 
-Only public regulation text is sent to the hosted model — never student data.
+اللي يروح للنموذج المستضاف هو نص اللوائح العامة بس — ولا أي بيانات طلاب.
 
-## 6. How to use it and main features
+## 6. طريقة الاستخدام وأهم الوظائف
 
-### Sign in
+### تسجيل الدخول
 
-The first start creates preset accounts, all with the password in
-`PRESET_PASSWORD` (default `test12345`). Students can also create their own
-account from the sign-up form.
+أول تشغيل ينشئ حسابات جاهزة، كلها بكلمة المرور اللي في `PRESET_PASSWORD`
+(الافتراضية `test12345`). والطالب يقدر يسوي حساب بنفسه من نموذج التسجيل.
 
-| ID | role | what they can do |
+| رقم الدخول | الدور | وش يقدر يسوي |
 | --- | --- | --- |
-| `admin` | admin | source documents (view, upload, replace, remove, OCR), index rebuild, accounts (add, disable, reset password), course offerings Excel file |
-| `advisor` … `advisor5` | academic advisor | tickets from their own students, student list and each student's academic profile |
-| `441000001` … `441000025` | student | chatbot, schedule planner, profile, advising tickets |
+| `admin` | مدير النظام | الوثائق المصدرية (عرض، رفع، استبدال، حذف، OCR)، إعادة بناء الفهرس، الحسابات (إضافة، تعطيل، إعادة تعيين كلمة المرور)، ملف Excel للمقررات المطروحة |
+| `advisor` … `advisor5` | مرشد أكاديمي | تذاكر طلابه، قائمة الطلاب وملف كل طالب الأكاديمي |
+| `441000001` … `441000025` | طالب | الشات بوت، مخطط الجدول، الملف الشخصي، تذاكر الإرشاد |
 
-Each advisor has five students; female students have female advisors and male
-students male advisors.
+كل مرشد عنده خمس طلاب؛ الطالبات مرشداتهن نساء، والطلاب مرشدينهم رجال.
 
-### Main features
+### أهم الوظائف
 
-- **Chatbot** (`chatbot-page`) – ask in Arabic, get an answer with the source
-  document, page and article. Chats are saved to the account.
-- **Clarify, then ticket** – an unclear question gets up to 2 clarifying
-  questions, then an "Open an advising ticket" button with the question filled in.
-- **Advising tickets** – a round button on every student page. The student
-  chats with their advisor inside the ticket; the advisor can reply, resolve
-  and reopen it, and sees the student's academic profile.
-- **Schedule planner** (`schedule-page`) – upload or read the transcript, pick
-  courses, and the CSP solver builds a schedule with no time clashes; it
-  explains why a schedule is not possible when it isn't.
-- **Admin page** – manage source documents (with OCR for scanned PDFs),
-  rebuild the index, manage accounts and the course offerings Excel file.
-- **Arabic / English interface** and **dark / light mode** on every page.
+- **الشات بوت** (`chatbot-page`) – اسأل بالعربي وتجيك إجابة معها الوثيقة
+  المصدر والصفحة والمادة. المحادثات تنحفظ في الحساب.
+- **توضيح ثم تذكرة** – السؤال غير الواضح ياخذ سؤالين توضيح بالكثير، بعدها
+  يطلع زر "فتح تذكرة إرشاد" والسؤال مكتوب فيه.
+- **تذاكر الإرشاد** – زر دائري في كل صفحة طالب. الطالب يكلم مرشده داخل
+  التذكرة، والمرشد يرد ويغلقها ويعيد فتحها، ويشوف ملف الطالب الأكاديمي.
+- **مخطط الجدول** (`schedule-page`) – ارفع السجل الأكاديمي أو اقرأه، اختر
+  المقررات، وحلّال CSP يبني جدول بدون تعارض في الأوقات؛ وإذا ما يمديه يبني
+  جدول يوضح السبب.
+- **صفحة مدير النظام** – إدارة الوثائق المصدرية (مع OCR للملفات الممسوحة)،
+  إعادة بناء الفهرس، إدارة الحسابات وملف Excel للمقررات المطروحة.
+- **واجهة عربي / إنجليزي** و**وضع داكن / فاتح** في كل الصفحات.
 
-### Using the API directly
+### استخدام الـ API مباشرة
 
 ```bash
 curl -X POST http://localhost:8000/api/chat \
@@ -179,81 +173,80 @@ curl -X POST http://localhost:8000/api/chat \
   -d '{"message":"ما هي إجراءات الانسحاب من مقرر؟"}'
 ```
 
-Other routes: `GET /api/health` (server status), `GET /api/starters`
-(suggested questions), `/api/schedule/*` (schedule planner). Full design:
+مسارات ثانية: `GET /api/health` (حالة الخادم)، `GET /api/starters`
+(الأسئلة المقترحة)، `/api/schedule/*` (مخطط الجدول). التصميم الكامل في
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## 7. Screenshots and demo
+## 7. صور من المشروع والـ Demo
 
-Screenshots are in [`docs/screenshots/`](docs/screenshots/).
+الصور موجودة في [`docs/screenshots/`](docs/screenshots/).
 
-**Chatbot** – an Arabic answer with numbered citations and its source document:
+**الشات بوت** – إجابة عربية مع أرقام المصادر والوثيقة المصدر:
 
-![Chatbot answering with a citation](docs/screenshots/chatbot.jpg)
+![الشات بوت يجاوب مع ذكر المصدر](docs/screenshots/chatbot.jpg)
 
-**Schedule planner** – four courses picked, 24 clash-free schedules generated:
+**مخطط الجدول** – أربع مقررات مختارة، وطلع 24 جدول بدون تعارض:
 
-![Schedule planner](docs/screenshots/schedule.jpg)
+![مخطط الجدول](docs/screenshots/schedule.jpg)
 
-**Sign in / create account:**
+**تسجيل الدخول / إنشاء حساب:**
 
-![Sign-in page](docs/screenshots/sign-in.jpg)
+![صفحة تسجيل الدخول](docs/screenshots/sign-in.jpg)
 
-**Live demo:** there is no permanent hosted demo. Run `Start-Public.bat` to
-get a public link; it works only while that window and the laptop stay on.
+**رابط Demo:** ما فيه نسخة مستضافة دائمة. شغّل `Start-Public.bat` عشان
+يطلع لك رابط عام؛ يشتغل بس وهذي النافذة واللابتوب شغّالين.
 
-## 8. Running the tests
+## 8. طريقة تشغيل الاختبارات
 
-**Unit tests** (pytest, no external services needed for most of them):
+**اختبارات الوحدة** (pytest، أغلبها ما تحتاج خدمات خارجية):
 
 ```bash
 uv sync --extra dev
 uv run pytest
 ```
 
-**RAGAS evaluation** – 50 test cases against the real running system (live
-index, Ollama and the hosted model, with a throwaway accounts database). RAG
-answers are scored by an LLM judge; the other tasks by RAGAS ExactMatch /
-StringPresence.
+**تقييم RAGAS** – 50 حالة اختبار على النظام الحقيقي وهو شغّال (الفهرس الفعلي
+وOllama والنموذج المستضاف، مع قاعدة حسابات مؤقتة). إجابات RAG يقيّمها نموذج
+حَكَم، وباقي المهام تتقيّم بـ ExactMatch / StringPresence من RAGAS.
 
 ```bash
 uv sync --extra eval
-.venv/Scripts/python.exe -m evaluation.ragas_suite                  # all 50 cases
-.venv/Scripts/python.exe -m evaluation.ragas_suite --only TC-11     # chosen cases
+.venv/Scripts/python.exe -m evaluation.ragas_suite                  # كل الـ 50 حالة
+.venv/Scripts/python.exe -m evaluation.ragas_suite --only TC-11     # حالات محددة
 ```
 
-Results go to `output/ragas/`. A full run uses about 160K of the judge's 200K
-free daily tokens, so re-run only the cases you changed.
+النتائج تنحفظ في `output/ragas/`. التشغيل الكامل يستهلك حوالي 160 ألف من
+200 ألف توكن مجاني يومياً للحَكَم، فأعد تشغيل الحالات اللي غيّرتها بس.
 
 ---
 
-## Project structure
+## هيكل المشروع
 
-| path | what it is |
+| المسار | وش هو |
 | --- | --- |
-| `fastapi_app.py` | server entry point (API + web pages on port 8000) |
-| `src/` | RAG pipeline: settings, indexing, retrieval, citations, clarifying questions |
-| `src/accounts/` | accounts, sessions, roles, tickets, document management |
-| `src/scheduling/` | CSP schedule generator and transcript import |
-| `frontend/` | web pages: sign-in, welcome, chatbot, schedule, profile, advisor, admin |
-| `docs/` | official regulation documents the answers come from |
-| `scripts/ocr_pdf.py` | OCR for scanned PDFs |
-| `tests/` | pytest suite |
-| `evaluation/` | RAGAS test suite |
+| `fastapi_app.py` | نقطة تشغيل الخادم (API + صفحات الويب على المنفذ 8000) |
+| `src/` | خط RAG: الإعدادات، الفهرسة، الاسترجاع، المصادر، أسئلة التوضيح |
+| `src/accounts/` | الحسابات، الجلسات، الأدوار، التذاكر، إدارة الوثائق |
+| `src/scheduling/` | مولّد الجداول (CSP) واستيراد السجل الأكاديمي |
+| `frontend/` | صفحات الويب: الدخول، الترحيب، الشات بوت، الجدول، الملف الشخصي، المرشد، المدير |
+| `docs/` | وثائق اللوائح الرسمية اللي تجي منها الإجابات |
+| `scripts/ocr_pdf.py` | OCR لملفات PDF الممسوحة |
+| `tests/` | اختبارات pytest |
+| `evaluation/` | اختبارات RAGAS |
 
-## Architecture in short
+## البنية باختصار
 
-| layer | where it runs |
+| الطبقة | وين تشتغل |
 | --- | --- |
-| Answer generation | hosted, any OpenAI-compatible API (default Qwen3.8 27B on Groq) |
-| Vector store, accounts, tickets | Supabase Postgres + pgvector (tables `data_*` and `sas_*`) |
-| Embeddings | local Ollama `bge-m3`, at index time and for every question |
-| OCR | local, when documents are added |
+| توليد الإجابة | مستضاف، أي API متوافق مع OpenAI (الافتراضي Qwen3.8 27B على Groq) |
+| قاعدة المتجهات والحسابات والتذاكر | Supabase Postgres + pgvector (جداول `data_*` و`sas_*`) |
+| التضمين | Ollama `bge-m3` محلياً، وقت الفهرسة ومع كل سؤال |
+| OCR | محلي، وقت إضافة الوثائق |
 
-Switching the hosted provider (Groq → OpenRouter, Together, vLLM...) is three
-variables (`LLM_API_BASE`, `LLM_API_KEY`, `LLM_MODEL`), no code change. With
-`LLM_PROVIDER` blank and no key, it falls back to local Ollama so the demo
-still answers. To go fully hosted, set `EMBEDDING_PROVIDER=openai`,
-`OPENAI_API_KEY` and `EMBED_DIM=1536`, then rebuild the index.
+تغيير مزوّد النموذج (Groq ← OpenRouter أو Together أو vLLM...) يكون بثلاث
+متغيرات (`LLM_API_BASE` و`LLM_API_KEY` و`LLM_MODEL`) بدون تعديل كود. وإذا
+`LLM_PROVIDER` فاضي وما فيه مفتاح، يرجع لـ Ollama المحلي عشان العرض يشتغل.
+وعشان يصير كله مستضاف: حط `EMBEDDING_PROVIDER=openai` و`OPENAI_API_KEY`
+و`EMBED_DIM=1536`، وبعدها أعد بناء الفهرس.
 
-Passwords are stored as scrypt hashes; the session is an HttpOnly cookie.
+كلمات المرور تنحفظ مشفّرة بـ scrypt، والجلسة كوكي HttpOnly.
