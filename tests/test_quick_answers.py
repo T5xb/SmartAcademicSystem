@@ -1,6 +1,6 @@
 from datetime import date
 
-from src.quick_answers import date_reply, file_reply, load_calendar
+from backend.chatbot.quick_answers import date_reply, file_reply, load_calendar
 
 TODAY = date(2026, 10, 27)
 EVENTS = load_calendar()
@@ -68,7 +68,7 @@ def test_question_inside_the_plan_is_not_a_file_request():
 
 # ------------------------------------------------------------ prerequisites
 
-from src.quick_answers import load_cs_plan, prereq_reply  # noqa: E402
+from backend.chatbot.quick_answers import load_cs_plan, prereq_reply  # noqa: E402
 
 PLAN = load_cs_plan()
 

@@ -43,8 +43,8 @@ def _preset(username: str) -> tuple[int, float, int] | None:
 def sample_record(user: dict) -> dict:
     """A transcript in the same shape the PDF import produces."""
     # Imported here: the scheduling module loads the course data and solver.
-    from src.scheduling.course_data import LEVEL_MAP, course_db
-    from src.scheduling.service import _eligible, _suggest
+    from backend.scheduling.course_data import LEVEL_MAP, course_db
+    from backend.scheduling.service import _eligible, _suggest
 
     levels, gpa, failed = _preset(user["username"]) or _pick(user["username"])
     by_level = sorted(

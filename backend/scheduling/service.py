@@ -37,7 +37,7 @@ logger = logging.getLogger("gp2-scheduler")
 
 # ---------------------------------------------------------------- offered courses
 # The courses, sections, times and seats come from the admin's Excel file
-# (src/scheduling/offerings.py), saved in the shared database. Until one is
+# (backend/scheduling/offerings.py), saved in the shared database. Until one is
 # uploaded, the built-in plan with made-up CRNs and seats is used. Another
 # server on the same database picks up a new file within REFRESH_SECONDS.
 

@@ -24,8 +24,8 @@ ARTICLE_RE = re.compile(rf"المادة\s+(?:{_ORDINAL}{_TENS}|\d+)")
 
 
 
-# Written by the model when the context has no answer; src/workflow.py
-# turns it into a clarifying question (see src/clarify.py).
+# Written by the model when the context has no answer; backend/chatbot/chat_workflow.py
+# turns it into a clarifying question (see backend/chatbot/clarify.py).
 NO_ANSWER_SENTINEL = "لا_توجد_إجابة_في_الوثائق"
 
 

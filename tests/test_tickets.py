@@ -1,6 +1,6 @@
 """Advising tickets: students open and chat, advisors answer and close."""
 
-from src.accounts import tickets
+from backend.accounts import tickets
 
 STUDENT, OTHER, ADVISOR, ADMIN = "441000001", "441000002", "advisor", "admin"
 
@@ -128,7 +128,7 @@ def test_reply_and_resolve_in_one_step(sign_in):
 
 
 def test_advisor_sees_the_students_academic_profile_with_the_ticket(sign_in):
-    from src.accounts import store
+    from backend.accounts import store
 
     student, advisor = sign_in(STUDENT), sign_in(ADVISOR)
     store.update_profile(store.get_user_by_username(STUDENT)["id"], {"major": "علوم الحاسب"})
@@ -140,7 +140,7 @@ def test_advisor_sees_the_students_academic_profile_with_the_ticket(sign_in):
 
 
 def test_students_get_a_sample_academic_record_once(sign_in):
-    from src.accounts import samples, store
+    from backend.accounts import samples, store
 
     sign_in()  # seeds the preset accounts
     assert set(samples.seed_sample_records()) == {f"441{i:06d}" for i in range(1, 26)}
@@ -158,7 +158,7 @@ def test_students_get_a_sample_academic_record_once(sign_in):
 
 
 def test_admin_added_student_gets_a_sample_record(sign_in):
-    from src.accounts import store
+    from backend.accounts import store
 
     admin = sign_in(ADMIN)
     r = admin.post("/api/admin/users", json={"username": "441000099", "name": "طالب جديد", "role": "student"})

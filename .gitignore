@@ -4,7 +4,7 @@ output
 .ui/
 
 # Secrets: API keys, the Supabase password, the ngrok token.
-# Copy src/.env.example to src/.env and fill it in locally.
+# Copy backend/.env.example to backend/.env and fill it in locally.
 .env
 !.env.example
 
@@ -18,12 +18,12 @@ Thumbs.db
 # Gradio's local cache/flag directory, created at runtime.
 .gradio/
 
-# Superseded by the Supabase/pgvector store (see ARCHITECTURE.md 4.3).
+# Superseded by the Supabase/pgvector store (see docs/ARCHITECTURE.md 4.3).
 # Kept ignored so an old local index left on a machine is never committed.
 chroma_db
 
 # Large raw scanned PDFs kept only as local archive material before OCR --
-# the extracted, indexed text already lives in docs/. Not needed to run
+# the extracted, indexed text already lives in knowledge_base/. Not needed to run
 # or reproduce the project, and too large to be worth versioning.
 raw_sources/
 
@@ -32,12 +32,12 @@ raw_sources/
 .crawl_browser_profile/
 
 # Raw crawl output of the IMSIU website (removed; the curated files live in
-# docs/imamu_web/). Kept ignored so an old local copy is never committed.
+# knowledge_base/imamu_web/). Kept ignored so an old local copy is never committed.
 raw_university_docs/
 
 # Over GitHub's 50 MB recommendation (62 MB); download it again when rebuilding the index:
 # https://units.imamu.edu.sa/colleges/ComputerAndInformation/academic_department/Documents/الدليل%20التعريفي%20لبرنامج%20بكالوريوس%20نظم%20المعلومات%20.pdf
-docs/imamu_web/ccis/study_plans/الدليل_التعريفي_بكالوريوس_نظم_المعلومات.pdf
+knowledge_base/imamu_web/ccis/study_plans/الدليل_التعريفي_بكالوريوس_نظم_المعلومات.pdf
 
 # Raw Telegram group export (students' messages). Private: never commit or serve it.
 private_data/

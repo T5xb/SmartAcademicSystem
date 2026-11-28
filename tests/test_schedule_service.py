@@ -1,11 +1,11 @@
 """
-Checks for the schedule API layer (src/scheduling/service.py) on the real plan data.
+Checks for the schedule API layer (backend/scheduling/service.py) on the real plan data.
 
 Run:
     .venv/Scripts/python.exe -m tests.test_schedule_service
 """
-from src.scheduling import service
-from src.scheduling.course_data import course_db
+from backend.scheduling import service
+from backend.scheduling.course_data import course_db
 
 
 def test_catalog_shape():
@@ -67,8 +67,8 @@ def test_suggestion_is_schedulable():
 
 
 def test_transcript_rows():
-    from src.scheduling.code_mapping import map_transcript_codes
-    from src.scheduling.transcript_parser import _parse_course_row
+    from backend.scheduling.code_mapping import map_transcript_codes
+    from backend.scheduling.transcript_parser import _parse_course_row
 
     # Normal row, with the extra empty title column some pages export.
     row = _parse_course_row(["CS 1141", "Object-Oriented Programming", None, "4", "12", "C"])

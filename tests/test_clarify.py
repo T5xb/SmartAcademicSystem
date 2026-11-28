@@ -3,8 +3,8 @@
 import asyncio
 from types import SimpleNamespace
 
-from src.citation import NO_ANSWER_SENTINEL
-from src.clarify import (
+from backend.chatbot.citation import NO_ANSWER_SENTINEL
+from backend.chatbot.clarify import (
     CLARIFY_MARK,
     MAX_CLARIFY_ATTEMPTS,
     TICKET_MARK,
@@ -13,7 +13,7 @@ from src.clarify import (
     pending_question,
     unanswered_reply,
 )
-from src.workflow import DirectQueryWorkflow
+from backend.chatbot.chat_workflow import DirectQueryWorkflow
 
 
 class FakeTool:
@@ -131,9 +131,9 @@ def test_answered_question_is_unchanged():
 
 
 def test_chat_api_passes_history_and_returns_ticket(monkeypatch, sign_in):
-    import fastapi_app
+    import main
 
-    monkeypatch.setattr(fastapi_app, "workflow", DirectQueryWorkflow(FakeTool()))
+    monkeypatch.setattr(main, "workflow", DirectQueryWorkflow(FakeTool()))
     client = sign_in("441000001")
     history = history_with(MAX_CLARIFY_ATTEMPTS)
     r = client.post("/api/chat", json={"message": "ما زالت المشكلة", "history": history})

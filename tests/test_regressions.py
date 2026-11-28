@@ -5,9 +5,9 @@ from datetime import date
 import pytest
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from src import generate, index, quick_answers
-from src.quick_answers import date_reply
-from src.student_style import formal_terms
+from backend.chatbot import build_index, quick_answers, vector_store
+from backend.chatbot.quick_answers import date_reply
+from backend.chatbot.student_style import formal_terms
 
 TODAY = date(2026, 11, 10)
 
@@ -49,7 +49,7 @@ def test_missing_calendar_file_falls_back_to_rag(monkeypatch):
     assert date_reply("متى يبدأ الحذف؟", TODAY) is None
 
 
-# ------------------------------------------------------------ index
+# ------------------------------------------------------------ vector_store
 
 
 class _FakeEngine:
@@ -64,22 +64,22 @@ class _FakeEngine:
 
 
 def _use_engine(monkeypatch, error):
-    monkeypatch.setattr(index, "sqlalchemy_urls", lambda: ("postgresql://x", "postgresql://x"))
-    monkeypatch.setattr(index, "create_engine", lambda url: _FakeEngine(error))
+    monkeypatch.setattr(vector_store, "sqlalchemy_urls", lambda: ("postgresql://x", "postgresql://x"))
+    monkeypatch.setattr(vector_store, "create_engine", lambda url: _FakeEngine(error))
 
 
 def test_missing_table_counts_as_empty_index(monkeypatch):
     _use_engine(monkeypatch, ProgrammingError("select", {}, Exception("relation does not exist")))
-    assert index.count_indexed_chunks() == 0
+    assert vector_store.count_indexed_chunks() == 0
 
 
 def test_database_failure_is_not_reported_as_empty_index(monkeypatch):
     _use_engine(monkeypatch, OperationalError("select", {}, Exception("password authentication failed")))
     with pytest.raises(OperationalError):
-        index.count_indexed_chunks()
+        vector_store.count_indexed_chunks()
 
 
-# ------------------------------------------------------------ generate
+# ------------------------------------------------------------ build_index
 
 
 class _FakeEmbedding:
@@ -97,27 +97,27 @@ def test_embedding_check_stops_before_the_table_is_dropped(monkeypatch):
 
     monkeypatch.setattr(Settings, "_embed_model", _FakeEmbedding(error=ConnectionError("down")))
     with pytest.raises(RuntimeError, match="left unchanged"):
-        generate._check_embedding(1024)
+        build_index._check_embedding(1024)
 
     monkeypatch.setattr(Settings, "_embed_model", _FakeEmbedding(vector=[0.0] * 768))
     with pytest.raises(RuntimeError, match="768"):
-        generate._check_embedding(1024)
+        build_index._check_embedding(1024)
 
     monkeypatch.setattr(Settings, "_embed_model", _FakeEmbedding(vector=[0.0] * 1024))
-    generate._check_embedding(1024)
+    build_index._check_embedding(1024)
 
 
 # ------------------------------------------------------------ rate limit
 
 
 def test_chat_rate_limit(monkeypatch, sign_in):
-    import fastapi_app
-    from src.workflow import DirectQueryWorkflow
+    import main
+    from backend.chatbot.chat_workflow import DirectQueryWorkflow
     from tests.test_clarify import FakeTool
 
-    monkeypatch.setattr(fastapi_app, "workflow", DirectQueryWorkflow(FakeTool()))
-    monkeypatch.setattr(fastapi_app, "CHAT_RATE_LIMIT", 2)
-    fastapi_app._chat_hits.clear()
+    monkeypatch.setattr(main, "workflow", DirectQueryWorkflow(FakeTool()))
+    monkeypatch.setattr(main, "CHAT_RATE_LIMIT", 2)
+    main._chat_hits.clear()
     client = sign_in("441000001")
 
     ask = lambda headers=None: client.post(  # noqa: E731
@@ -127,6 +127,6 @@ def test_chat_rate_limit(monkeypatch, sign_in):
     # Another visitor behind the public tunnel is counted on their own.
     assert ask({"X-Forwarded-For": "203.0.113.7"}) == 200
 
-    monkeypatch.setattr(fastapi_app, "CHAT_RATE_LIMIT", 0)
+    monkeypatch.setattr(main, "CHAT_RATE_LIMIT", 0)
     assert ask() == 200
-    fastapi_app._chat_hits.clear()
+    main._chat_hits.clear()

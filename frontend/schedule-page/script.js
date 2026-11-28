@@ -17,7 +17,7 @@ const TIME_STEP = 30;                // minutes
 let MAX_CREDITS = 18;                 // replaced by the server's default on load
 const ROW_HEIGHT = 96;               // px per hour (matches --row-height)
 
-// The CSP scheduler runs in fastapi_app.py (src/scheduling) — same server as the chatbot.
+// The CSP scheduler runs in main.py (backend/scheduling) — same server as the chatbot.
 const apiFetch = Auth.api;
 
 // The planner opens with no courses chosen; the student picks them.

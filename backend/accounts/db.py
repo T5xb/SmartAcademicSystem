@@ -67,7 +67,7 @@ _SCHEMA = [
         value TEXT NOT NULL
     )
     """,
-    # Advising tickets (src/accounts/tickets.py). `number` is the short
+    # Advising tickets (backend/accounts/tickets.py). `number` is the short
     # number people quote (TK-4001); status is new, in_progress or closed.
     """
     CREATE TABLE IF NOT EXISTS sas_tickets (
@@ -134,8 +134,8 @@ def _database_url() -> str:
     url = os.getenv("ACCOUNTS_DB_URL", "").strip()
     if url:
         return url
-    # Imported here: src.index pulls in the whole retrieval stack.
-    from src.index import sqlalchemy_urls
+    # Imported here: backend.chatbot.vector_store pulls in the whole retrieval stack.
+    from backend.chatbot.vector_store import sqlalchemy_urls
 
     return sqlalchemy_urls()[0]
 

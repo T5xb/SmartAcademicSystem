@@ -2,7 +2,7 @@
 Golden questions for the RAG evaluation.
 
 Each reference answer is copied from the official FAQ of the Deanship of
-Admission and Registration (docs/imamu_web/faqs/الأسئلة_الشائعة_عمادة_القبول_والتسجيل.md),
+Admission and Registration (knowledge_base/imamu_web/faqs/الأسئلة_الشائعة_عمادة_القبول_والتسجيل.md),
 so RAGAS compares the chatbot against the university's own wording, not ours.
 """
 

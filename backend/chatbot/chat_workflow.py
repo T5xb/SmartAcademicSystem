@@ -2,13 +2,13 @@ from dotenv import load_dotenv
 
 from llama_index.core.tools.query_engine import QueryEngineTool
 
-from src.index import get_index
-from src.query import get_query_engine_tool
-from src.citation import NO_ANSWER_SENTINEL, enable_citation, format_citations
-from src.clarify import TICKET_MARK, is_vague, pending_question, unanswered_reply
-from src.settings import init_settings
-from src.quick_answers import quick_reply
-from src.student_style import expand_query, small_talk_reply, with_greeting
+from backend.chatbot.vector_store import get_index
+from backend.chatbot.query_engine import get_query_engine_tool
+from backend.chatbot.citation import NO_ANSWER_SENTINEL, enable_citation, format_citations
+from backend.chatbot.clarify import TICKET_MARK, is_vague, pending_question, unanswered_reply
+from backend.settings import init_settings
+from backend.chatbot.quick_answers import quick_reply
+from backend.chatbot.student_style import expand_query, small_talk_reply, with_greeting
 
 
 class DirectQueryWorkflow:

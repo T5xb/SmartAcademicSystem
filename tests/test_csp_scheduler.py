@@ -8,8 +8,8 @@
     .venv/Scripts/python.exe -m tests.test_csp_scheduler
 """
 import sys
-from src.scheduling.models import Student, Course, CourseSection, TimeSlot
-from src.scheduling.csp_scheduler import StudentCSPScheduler, evaluate_schedule
+from backend.scheduling.models import Student, Course, CourseSection, TimeSlot
+from backend.scheduling.csp_scheduler import StudentCSPScheduler, evaluate_schedule
 
 ts_sun_0800 = TimeSlot(1, "08:00", "09:15", "الأحد 08:00-09:15", days=["الأحد"])
 ts_sun_1000 = TimeSlot(2, "10:00", "11:15", "الأحد 10:00-11:15", days=["الأحد"])

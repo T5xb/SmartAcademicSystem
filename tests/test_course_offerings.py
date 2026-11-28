@@ -4,7 +4,7 @@ import io
 import pytest
 from openpyxl import load_workbook
 
-from src.scheduling import offerings, service
+from backend.scheduling import offerings, service
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 

@@ -10,8 +10,8 @@ PyMuPDF extracts Arabic in correct reading order, so we use it directly
 instead.
 
 One Document per page (page_label set in metadata), matching the
-convention src/ocr_loader.py uses for OCR'd text -- both feed the same
-downstream citation logic (src/citation.py).
+convention backend/document_loaders/ocr_loader.py uses for OCR'd text -- both feed the same
+downstream citation logic (backend/chatbot/citation.py).
 """
 
 import logging

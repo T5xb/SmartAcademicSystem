@@ -20,7 +20,7 @@ MAX_CHAT_BYTES = 400_000
 MAX_PROFILE_BYTES = 200_000
 
 # The accounts every installation starts with. Their password comes from
-# PRESET_PASSWORD (src/.env). They are only created when missing, so a
+# PRESET_PASSWORD (backend/.env). They are only created when missing, so a
 # password changed later, or a disabled account, is never reset by a restart.
 # Five advisors with five students each, as the college groups them, and
 # girls advised by women, boys by men: 3 male advisors with 15 male students,

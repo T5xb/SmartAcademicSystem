@@ -33,7 +33,7 @@ dev = [ "mypy>=1.8.0,<2.0.0", "pytest>=8.3.5,<9.0.0" ]
 eval = [ "ragas==0.4.3", "langchain-community>=0.3.31,<0.4" ]
 
 [project.scripts]
-generate = "src.generate:generate_index"
+build-index = "backend.chatbot.build_index:generate_index"
 
 [tool]
 [tool.mypy]
@@ -51,7 +51,7 @@ strict_optional = false
 disable_error_code = [ "return-value", "assignment" ]
 
 [[tool.mypy.overrides]]
-module = "src.*"
+module = "backend.*"
 ignore_missing_imports = false
 
 [tool.hatch]
@@ -61,7 +61,7 @@ allow-direct-references = true
 [tool.hatch.build]
 [tool.hatch.build.targets]
 [tool.hatch.build.targets.wheel]
-packages = [ "src" ]
+packages = [ "backend" ]
 
 [build-system]
 requires = [ "hatchling>=1.24" ]

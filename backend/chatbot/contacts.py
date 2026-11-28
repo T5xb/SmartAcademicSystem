@@ -1,7 +1,7 @@
 """
 Email lookups: "وش ايميل لجنة مشاريع التخرج نظم؟" / "ايميل د. لميس الهزاع".
 
-Read from the college contact directory (docs/imamu_web/ccis/دليل_التواصل.md),
+Read from the college contact directory (knowledge_base/imamu_web/ccis/دليل_التواصل.md),
 one "- label | dept or role | email | phone" line per unit or faculty member.
 A question names a department, a unit/committee, a person, or a mix; the
 reply lists the matching emails. When a department has no published email for
@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache
 
-DOCS_DIR = os.environ.get("DATA_DIR", "docs")
+DOCS_DIR = os.environ.get("DATA_DIR", "knowledge_base")
 CONTACTS_MD = os.path.join(DOCS_DIR, "imamu_web", "ccis", "دليل_التواصل.md")
 SOURCE_NAME = "دليل التواصل - كلية علوم الحاسب والمعلومات (موقع الجامعة)"
 

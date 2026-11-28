@@ -32,8 +32,8 @@ from .models import (
 META_KEY = "course_offerings"
 # The Excel file itself, as last uploaded (base64), so downloads give that file.
 FILE_KEY = "course_offerings_file"
-# The file for the built-in data, kept in the project (made by default_offerings()).
-DEFAULT_FILE = Path(__file__).with_name("course_offerings.xlsx")
+# The file for the built-in data, kept in data/ at the project root (made by default_offerings()).
+DEFAULT_FILE = Path(__file__).resolve().parents[2] / "data" / "course_offerings.xlsx"
 
 DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"]
 _DAY_ALIASES = {
@@ -584,7 +584,7 @@ def _overlaps(a: dict, b: dict) -> bool:
 
 def load_saved() -> Optional[dict]:
     """{"courses": [...], "updated_at", "updated_by"} saved by the admin, or None."""
-    from src.accounts import store
+    from backend.accounts import store
 
     raw = store.get_meta(META_KEY)
     if not raw:
@@ -602,8 +602,8 @@ def save(courses: List[dict], updated_by: str, file: Optional[bytes] = None,
     Saves the courses the site uses and, with them, the Excel file exactly as
     it was uploaded, so everyone who downloads it gets that same file.
     """
-    from src.accounts import store
-    from src.accounts.db import now_iso
+    from backend.accounts import store
+    from backend.accounts.db import now_iso
 
     saved = {"courses": courses, "updated_at": now_iso(), "updated_by": updated_by}
     store.set_meta(META_KEY, json.dumps(saved, ensure_ascii=False))
@@ -612,7 +612,7 @@ def save(courses: List[dict], updated_by: str, file: Optional[bytes] = None,
 
 
 def save_file(data: bytes, file_name: str = "") -> None:
-    from src.accounts import store
+    from backend.accounts import store
 
     store.set_meta(FILE_KEY, json.dumps({
         "name": file_name or DEFAULT_FILE.name,
@@ -622,7 +622,7 @@ def save_file(data: bytes, file_name: str = "") -> None:
 
 def load_file() -> Optional[Tuple[bytes, str]]:
     """(the last uploaded Excel file, its name), or None if none was uploaded."""
-    from src.accounts import store
+    from backend.accounts import store
 
     raw = store.get_meta(FILE_KEY)
     if not raw:
@@ -642,7 +642,7 @@ def default_file() -> bytes:
 
 
 def clear_saved() -> None:
-    from src.accounts import store
+    from backend.accounts import store
 
     store.set_meta(META_KEY, "")
     store.set_meta(FILE_KEY, "")

@@ -1,7 +1,7 @@
 /* ==========================================================
    Rushd - AI Chatbot
    Connected to the Smart Academic System RAG server
-   (fastapi_app.py → POST /api/chat)
+   (main.py → POST /api/chat)
    ========================================================== */
 
 /* ----------------------------------------------------------
@@ -20,7 +20,7 @@ let USER_NAME = '';                  // filled from the signed-in account
 let FIRST_NAME = '';
 const MOBILE_BREAKPOINT = 900;
 
-// Must match the server's markers in src/citation.py
+// Must match the server's markers in backend/chatbot/citation.py
 const SOURCES_HEADING = 'المصادر:';
 const NO_ANSWER_PREFIX = 'لم أجد إجابة لسؤالك';
 
@@ -280,7 +280,7 @@ const activeChat = () => state.chats.find((c) => c.id === state.activeId) || nul
 const isBusy = (chat) => Boolean(chat && chat.messages.some((m) => m.status === 'typing'));
 
 /* ----------------------------------------------------------
-   Answer parsing (format produced by src/citation.py)
+   Answer parsing (format produced by backend/chatbot/citation.py)
    ---------------------------------------------------------- */
 function parseAnswer(text) {
   const index = text.lastIndexOf(`\n${SOURCES_HEADING}`);

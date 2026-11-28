@@ -4,7 +4,7 @@
    role lands on its own home page.
    ========================================================== */
 
-const MIN_PASSWORD_LENGTH = 8;   // matches the server (src/accounts/security.py)
+const MIN_PASSWORD_LENGTH = 8;   // matches the server (backend/accounts/security.py)
 
 function showError(el, message) {
   el.textContent = message;
