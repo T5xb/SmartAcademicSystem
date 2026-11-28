@@ -261,7 +261,7 @@ terms.
 ## 5. Measured results
 
 Measured with a RAGAS-only suite ([evaluation/ragas_suite.py](evaluation/ragas_suite.py)):
-50 test cases over every task, run against the real server, index and
+54 test cases over every task, run against the real server, index and
 model. RAG answers are scored on nine golden questions whose reference
 answers are copied from the official FAQ; the judge is gpt-oss-20b, a
 different model from Qwen.
@@ -273,10 +273,12 @@ different model from Qwen.
 | Run 5 (no-judge cases, index v3) | 40/40 passed |
 | Run 6 (all cases, index v3) | 46/50 passed; fragment and second-person answers, too broad glossary terms, and a master's-program guide not caught by ScopeFilter |
 | Runs 7–9 (after those fixes) | 4/4, 7/7 and 40/40: **all 50 pass**. RAG means: faithfulness 1.00, answer relevancy 0.84, context precision 0.81, context recall 1.00, answer correctness 0.95 |
+| Run 10 (2026-11-28, 54 cases: TC-51…54 added for advisor groups, sign-up, course Excel file, tickets to own advisor) | **54/54 pass** after TC-33/TC-35 were changed to read the current course data (more sections had been added). RAG means: faithfulness 1.00, answer relevancy 0.84, context precision 0.81, context recall 1.00, answer correctness 0.94 |
 
-The team's 90 pytest unit tests also pass after the fixes. The defects
-found and their fixes are listed in the report's Chapter 6.
-Latency and concurrency are still unmeasured.
+The 132 pytest unit tests also pass. The defects found and their fixes are
+listed in the report's Chapter 6. Response time (2026-11-28, project laptop):
+chatbot answer 2.9 s average / 8.1 s slowest over the nine golden questions,
+quick answers under 0.1 s, five-course schedule 0.04 s. Concurrency is unmeasured.
 
 ## 6. Known gaps
 
@@ -286,7 +288,7 @@ Latency and concurrency are still unmeasured.
 - **RAGAS evaluation is expensive on the free tier.** A full run needs
   about 160K judge tokens (about 15 judge calls per golden question),
   close to Groq's free 200K tokens/day per model. Re-run only the changed
-  cases (`--only`), or use a paid tier. Latency and concurrency have no
+  cases (`--only`), or use a paid tier. Concurrency has no
   figures yet.
 - Public access currently depends on an ngrok tunnel from a laptop: the
   URL changes every restart and dies when the machine sleeps. Real student

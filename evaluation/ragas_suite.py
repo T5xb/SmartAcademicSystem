@@ -718,9 +718,20 @@ async def tc32(ctx: Ctx) -> Outcome:
 async def tc33(ctx: Ctx) -> Outcome:
     from src.scheduling import service
 
-    res = service.generate(["ريض 1112", "عال 1100"])  # both only in slot ts1
+    # Two sections of different courses that meet at the same time, read from
+    # the current course data (the admin's Excel file can change the times).
+    courses = service.catalog()["courses"]
+
+    def overlap(x, y):
+        return any(m["day"] == n["day"] and m["start"] < n["end"] and n["start"] < m["end"]
+                   for m in x["meetings"] for n in y["meetings"])
+
+    pair = next((a["code"], sa["id"], b["code"], sb["id"])
+                for i, a in enumerate(courses) for b in courses[i + 1:]
+                for sa in a["sections"] for sb in b["sections"] if overlap(sa, sb))
+    res = service.generate([pair[0], pair[2]], locks={pair[0]: pair[1], pair[2]: pair[3]})
     observed = {"schedules": len(res["schedules"]), "failure_reason_given": bool(res["failure_reason"])}
-    return await facts_check("ريض 1112 + عال 1100 (same time slot)", observed,
+    return await facts_check(f"{pair[0]} section {pair[1]} + {pair[2]} section {pair[3]} (same time)", observed,
                              {"schedules": 0, "failure_reason_given": True})
 
 
@@ -743,10 +754,12 @@ async def tc35(ctx: Ctx) -> Outcome:
     locked = service.generate(["عال 1241"], locks={"عال 1241": "C6"})
     window = service.generate(["عال 1100"], time_from="10:00", time_to="24:00")
     days = service.generate(["عال 1100", "عال 1111", "احص 1011"], min_days_off=4)
+    meets = {(c["code"], sec["id"]): sec["meetings"] for c in service.catalog()["courses"] for sec in c["sections"]}
     observed = {
         "lock_respected": all(p["section"] == "C6" for s in locked["schedules"] for p in s["picks"])
         and bool(locked["schedules"]),
-        "08:00_section_excluded_by_10:00_window": not window["schedules"],
+        "nothing_before_10:00_in_window": all(m["start"] >= 600 for sc in window["schedules"]
+                                              for p in sc["picks"] for m in meets[(p["code"], p["section"])]),
         "min_4_days_off_unsatisfiable": not days["schedules"],
     }
     return await facts_check("locks / time window / days off", observed, {k: True for k in observed})
@@ -1065,6 +1078,120 @@ async def tc48(ctx: Ctx) -> Outcome:
                              {"upload_md": 201, "same_name_again": 409, "exe_rejected": True,
                               "outside_docs_rejected": 400, "listed": True, "index_marked_out_of_date": True,
                               "remove": 200, "removed_file_backed_up": True})
+
+
+# ------------------------------------------- features added after run 9
+
+PRESET_STUDENT_IDS = {f"441{i:06d}" for i in range(1, 26)}
+
+
+@case("TC-51", "Advisor groups: five students each, same gender", "Condition testing (group size / gender per advisor)",
+      "store preset accounts, GET /api/admin/users, GET /api/advisor/students")
+async def tc51(ctx: Ctx) -> Outcome:
+    adm = await ctx.client(ADMIN)
+    users = (await adm.get("/api/admin/users")).json().get("users", [])
+    by_id = {u["id"]: u for u in users}
+    groups: dict = {}
+    for u in users:
+        if u["role"] == "student" and u["username"] in PRESET_STUDENT_IDS:
+            groups.setdefault(u.get("advisor_id"), []).append(u)
+    advisors = [u for u in users if u["role"] == "advisor"]
+    sizes = sorted(len(groups.get(a["id"], [])) for a in advisors)
+    same_gender = all(s.get("gender") == by_id[a]["gender"] for a, ss in groups.items() if a in by_id for s in ss)
+    own = (await (await ctx.client(ADVISOR)).get("/api/advisor/students")).json().get("students", [])
+    adv_id = next(a["id"] for a in advisors if a["username"] == ADVISOR)
+    own_ids = {s["id"] for s in own}
+    group_ids = {u["id"] for u in users if u["role"] == "student" and u.get("advisor_id") == adv_id}
+    observed = {"advisors": len(advisors), "students_per_advisor": sizes,
+                "every_student_has_advisor": None not in groups,
+                "student_and_advisor_same_gender": same_gender,
+                "advisor_sees_only_own_group": own_ids == group_ids}
+    return await facts_check("25 preset students, 5 preset advisors", observed,
+                             {"advisors": 5, "students_per_advisor": [5, 5, 5, 5, 5],
+                              "every_student_has_advisor": True, "student_and_advisor_same_gender": True,
+                              "advisor_sees_only_own_group": True})
+
+
+@case("TC-52", "Student sign-up", "Condition testing (new / duplicate ID / one-word name)",
+      "POST /api/auth/register, store.assign_least_loaded")
+async def tc52(ctx: Ctx) -> Outcome:
+    import httpx
+
+    adm = await ctx.client(ADMIN)
+    async with httpx.AsyncClient(base_url=ctx.base) as c:
+        new = await c.post("/api/auth/register", json={"username": "449000777", "name": "طالبة اختبار",
+                                                       "password": "pass-12345", "gender": "female"})
+        me = await c.get("/api/auth/me")
+        dup = await c.post("/api/auth/register", json={"username": "449000777", "name": "طالبة ثانية",
+                                                       "password": "pass-12345", "gender": "female"})
+        one_word = await c.post("/api/auth/register", json={"username": "449000778", "name": "اختبار",
+                                                            "password": "pass-12345"})
+    users = {u["id"]: u for u in (await adm.get("/api/admin/users")).json().get("users", [])}
+    user = next((u for u in users.values() if u["username"] == "449000777"), {})
+    advisor = users.get(user.get("advisor_id") or "", {})
+    observed = {"sign_up": new.status_code, "signed_in_at_once": me.status_code,
+                "role": user.get("role"), "given_female_advisor": advisor.get("gender"),
+                "same_id_again": dup.status_code, "one_word_name": one_word.status_code}
+    return await facts_check("new student 449000777, then the same ID again, then a one-word name", observed,
+                             {"sign_up": 201, "signed_in_at_once": 200, "role": "student",
+                              "given_female_advisor": "female", "same_id_again": 409, "one_word_name": 422})
+
+
+@case("TC-53", "Admin course Excel file used by the schedule page", "Path testing (download -> edit -> upload -> student sees it)",
+      "/api/admin/courses/excel, offerings.parse_excel, GET /api/schedule/courses")
+async def tc53(ctx: Ctx) -> Outcome:
+    import openpyxl
+
+    adm, st = await ctx.client(ADMIN), await ctx.client(STUDENT)
+    original = (await adm.get("/api/admin/courses/excel")).content
+    wb = openpyxl.load_workbook(io.BytesIO(original))
+    ws = wb.active
+    headers = [str(c.value or "") for c in ws[1]]
+    col = next(i for i, h in enumerate(headers, 1) if "الدكتور" in h)
+    ws.cell(row=2, column=col, value="د. مدرس الاختبار")
+    buf = io.BytesIO()
+    wb.save(buf)
+    edited = buf.getvalue()
+    try:
+        up = await adm.post("/api/admin/courses/excel",
+                            files={"file": ("courses.xlsx", edited, XLSX)})
+        seen = (await st.get("/api/schedule/courses")).text
+        same_file = (await adm.get("/api/admin/courses/excel")).content == edited
+        wrong_type = await adm.post("/api/admin/courses/excel", files={"file": ("c.csv", b"a,b", "text/csv")})
+        broken = await adm.post("/api/admin/courses/excel", files={"file": ("c.xlsx", b"not excel", XLSX)})
+        student_upload = await st.post("/api/admin/courses/excel", files={"file": ("c.xlsx", edited, XLSX)})
+    finally:
+        await adm.post("/api/admin/courses/reset")
+    observed = {"upload": up.status_code, "saved": up.json().get("saved"),
+                "student_sees_change": "د. مدرس الاختبار" in seen, "download_gives_same_file": same_file,
+                "csv_rejected": wrong_type.status_code, "broken_file_rejected": broken.status_code,
+                "student_cannot_upload": student_upload.status_code}
+    return await facts_check("admin edits one instructor in the Excel file and uploads it", observed,
+                             {"upload": 200, "saved": True, "student_sees_change": True,
+                              "download_gives_same_file": True, "csv_rejected": 415,
+                              "broken_file_rejected": 422, "student_cannot_upload": 403})
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@case("TC-54", "Ticket reaches only the student's own advisor", "Condition testing (own advisor / other advisor)",
+      "/api/tickets, /api/advisor/tickets, advisor groups")
+async def tc54(ctx: Ctx) -> Outcome:
+    st = await ctx.client(STUDENT_2)  # female student -> advisor2
+    own, other = await ctx.client("advisor2"), await ctx.client(ADVISOR)
+    made = await st.post("/api/tickets", json={"title": "معادلة مقرر", "message": "كيف أعادل مقرر من جامعة أخرى؟"})
+    tid = made.json().get("ticket", {}).get("id", "")
+    own_list = [t["id"] for t in (await own.get("/api/advisor/tickets")).json().get("tickets", [])]
+    other_list = [t["id"] for t in (await other.get("/api/advisor/tickets")).json().get("tickets", [])]
+    other_open = await other.get(f"/api/advisor/tickets/{tid}")
+    other_reply = await other.post(f"/api/advisor/tickets/{tid}/messages", json={"body": "x"})
+    observed = {"created": made.status_code, "own_advisor_sees_it": tid in own_list,
+                "other_advisor_list_has_it": tid in other_list, "other_advisor_opens_it": other_open.status_code,
+                "other_advisor_replies": other_reply.status_code}
+    return await facts_check("441000002 opens a ticket; advisor2 (hers) and advisor (not hers) look", observed,
+                             {"created": 201, "own_advisor_sees_it": True, "other_advisor_list_has_it": False,
+                              "other_advisor_opens_it": 404, "other_advisor_replies": 404})
 
 
 # ------------------------------------------------------------------- GUI
