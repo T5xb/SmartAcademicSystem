@@ -37,6 +37,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const registerForm = document.getElementById('register-form');
   const regId = document.getElementById('reg-id');
   const regName = document.getElementById('reg-name');
+  const regGender = document.getElementById('reg-gender');
   const regPassword = document.getElementById('reg-password');
   const regConfirm = document.getElementById('reg-confirm');
   const registerBtn = document.getElementById('register-btn');
@@ -44,7 +45,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const promptToRegister = document.getElementById('prompt-to-register');
   const promptToSignIn = document.getElementById('prompt-to-sign-in');
 
-  const regFields = [regId, regName, regPassword, regConfirm];
+  const regFields = [regId, regName, regGender, regPassword, regConfirm];
 
   let temporaryPassword = '';
 
@@ -144,22 +145,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     const username = regId.value.trim();
     const name = regName.value.trim().replace(/\s+/g, ' ');
     const password = regPassword.value;
+    const gender = registerForm.querySelector('input[name="reg-gender"]:checked')?.value || '';
     const problems = new Map();
     if (!/^\d{6,12}$/.test(username)) problems.set(regId, I18n.t('signin.badId'));
     if (name.length < 3 || name.split(' ').length < 2) problems.set(regName, I18n.t('signin.badName'));
+    if (!gender) problems.set(regGender, I18n.t('signin.badGender'));
     if (password.length < MIN_PASSWORD_LENGTH) problems.set(regPassword, I18n.t('signin.minLength', { n: MIN_PASSWORD_LENGTH }));
     else if (password !== regConfirm.value) problems.set(regConfirm, I18n.t('signin.mismatch'));
     showError(registerError, '');
     regFields.forEach((input) => setFieldError(input, problems.get(input) || ''));
     if (problems.size) {
-      problems.keys().next().value.focus();
+      const first = problems.keys().next().value;
+      (first === regGender ? regGender.querySelector('input') : first).focus();
       return;
     }
     setBusy(registerBtn, true);
     try {
       const data = await Auth.api('/api/auth/register', {
         method: 'POST',
-        body: { username, name, password, remember: rememberInput.checked },
+        body: { username, name, password, gender, remember: rememberInput.checked },
         keepPage: true,
       });
       enter(data.user);

@@ -13,7 +13,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.pool import StaticPool
@@ -33,7 +33,9 @@ _SCHEMA = [
         password_hash TEXT NOT NULL,
         active INTEGER NOT NULL DEFAULT 1,
         must_change_password INTEGER NOT NULL DEFAULT 0,
-        created_at TEXT NOT NULL
+        created_at TEXT NOT NULL,
+        advisor_id TEXT,
+        gender TEXT
     )
     """,
     """
@@ -81,7 +83,8 @@ _SCHEMA = [
         closed_at TEXT,
         closed_by TEXT,
         last_staff_reply_at TEXT,
-        student_seen_at TEXT
+        student_seen_at TEXT,
+        advisor_id TEXT
     )
     """,
     """
@@ -97,6 +100,24 @@ _SCHEMA = [
     """,
     "CREATE INDEX IF NOT EXISTS sas_tickets_student ON sas_tickets (student_id)",
     "CREATE INDEX IF NOT EXISTS sas_ticket_messages_ticket ON sas_ticket_messages (ticket_id, created_at)",
+]
+
+# Columns added after the first release: (table, column, type). A database
+# made before them gets them through ALTER TABLE (see _add_missing_columns).
+# advisor_id: a student's academic advisor, and the advisor a ticket is
+# assigned to (NULL = the shared pool every advisor sees).
+_ADDED_COLUMNS = [
+    ("sas_users", "advisor_id", "TEXT"),
+    # "male" or "female" (NULL = not given). Students are advised by an
+    # advisor of the same gender, as the college separates them.
+    ("sas_users", "gender", "TEXT"),
+    ("sas_tickets", "advisor_id", "TEXT"),
+]
+
+# Indexes on added columns, created after the columns exist.
+_LATE_INDEXES = [
+    "CREATE INDEX IF NOT EXISTS sas_users_advisor ON sas_users (advisor_id)",
+    "CREATE INDEX IF NOT EXISTS sas_tickets_advisor ON sas_tickets (advisor_id)",
 ]
 
 logger = logging.getLogger("gp2-accounts")
@@ -139,12 +160,23 @@ def init_schema(engine: Engine) -> None:
     with engine.begin() as conn:
         for statement in _SCHEMA:
             conn.execute(text(statement))
+        _add_missing_columns(conn)
+        for statement in _LATE_INDEXES:
+            conn.execute(text(statement))
         if engine.dialect.name == "postgresql":
             # Supabase exposes every table in `public` through its REST API.
             # Row-level security with no policy shuts that door; this server
             # connects as the table owner, which RLS does not restrict.
             for table in TABLES:
                 conn.execute(text(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY"))
+
+
+def _add_missing_columns(conn) -> None:
+    inspector = inspect(conn)
+    for table, column, kind in _ADDED_COLUMNS:
+        existing = {c["name"] for c in inspector.get_columns(table)}
+        if column not in existing:
+            conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {kind}"))
 
 
 def _init_with_retry(engine: Engine, attempts: int = 4) -> None:

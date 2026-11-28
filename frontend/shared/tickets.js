@@ -28,6 +28,9 @@ const Tickets = (() => {
       'tickets.problemLabel': 'Your problem or request',
       'tickets.messagePh': 'Explain what happened or what you need.',
       'tickets.hint': 'An academic advisor will reply here, and you can keep chatting in the ticket.',
+      'tickets.yourAdvisor': 'Your academic advisor',
+      'tickets.noAdvisor': "You don't have an academic advisor yet, so the advising team answers your tickets.",
+      'tickets.hintAdvisor': '{name}, your academic advisor, will reply here, and you can keep chatting in the ticket.',
       'tickets.back': 'Back',
       'tickets.close': 'Close',
       'tickets.openTicket': 'Open ticket',
@@ -77,6 +80,9 @@ const Tickets = (() => {
       'tickets.problemLabel': 'مشكلتك أو طلبك',
       'tickets.messagePh': 'اشرح ما حدث أو ما تحتاجه.',
       'tickets.hint': 'سيرد عليك مرشد أكاديمي هنا، ويمكنك متابعة المحادثة داخل التذكرة.',
+      'tickets.yourAdvisor': 'مرشدك الأكاديمي',
+      'tickets.noAdvisor': 'ليس لك مرشد أكاديمي بعد، لذلك يرد على تذاكرك فريق الإرشاد.',
+      'tickets.hintAdvisor': 'سيرد عليك مرشدك الأكاديمي {name} هنا، ويمكنك متابعة المحادثة داخل التذكرة.',
       'tickets.back': 'رجوع',
       'tickets.close': 'إغلاق',
       'tickets.openTicket': 'فتح التذكرة',
@@ -126,6 +132,7 @@ const Tickets = (() => {
   let root = null;
   let stack = [];          // views, newest last: { view, ...data }
   let tickets = [];        // the student's tickets, newest first
+  let advisor = null;      // the student's academic advisor ({name}), or null
   let pollTimer = null;
   let badgeTimer = null;
   let lastFocus = null;
@@ -169,6 +176,7 @@ const Tickets = (() => {
   async function loadTickets() {
     const data = await Auth.api('/api/tickets');
     tickets = data.tickets || [];
+    advisor = data.advisor || null;
     setBadge(data.unread || 0);
     return tickets;
   }
@@ -283,6 +291,7 @@ const Tickets = (() => {
       title: esc(t('tickets.homeTitle')),
       sub: esc(t('tickets.homeSub')),
       body: `
+        ${advisorHtml()}
         <div class="tk-choices">
           <button type="button" class="tk-choice" data-tk-go="new">
             <span class="tk-choice__icon">${ICON.plus}</span>
@@ -305,6 +314,16 @@ const Tickets = (() => {
     });
   }
 
+  /* Who answers: the student's own advisor, or the advising team. */
+  function advisorHtml() {
+    if (!advisor) return `<p class="tk-advisor tk-advisor--none">${esc(t('tickets.noAdvisor'))}</p>`;
+    return `
+      <div class="tk-advisor">
+        <span class="tk-advisor__label">${esc(t('tickets.yourAdvisor'))}</span>
+        <span class="tk-advisor__name" dir="auto">${esc(advisor.name)}</span>
+      </div>`;
+  }
+
   function renderNew(v) {
     frame({
       title: esc(t('tickets.newTitle')),
@@ -320,7 +339,7 @@ const Tickets = (() => {
             <label class="tk-label" for="tk-message">${esc(t('tickets.problemLabel'))}</label>
             <textarea class="tk-input tk-textarea" id="tk-message" name="message" dir="auto" maxlength="2000" rows="5"
                       placeholder="${esc(t('tickets.messagePh'))}">${esc(v.message ?? '')}</textarea>
-            <span class="tk-hint">${esc(t('tickets.hint'))}</span>
+            <span class="tk-hint">${esc(advisor ? t('tickets.hintAdvisor', { name: advisor.name }) : t('tickets.hint'))}</span>
           </div>
           <p class="tk-error" role="alert"></p>
           <div class="tk-actions">

@@ -145,6 +145,18 @@ function renderStats() {
     </div>`).join('');
 }
 
+/* Who the ticket belongs to: "Unassigned" for the shared pool (every advisor
+   sees it); the admin, who sees all tickets, also sees the advisor's name. */
+function assignee(t) {
+  if (!t.advisor_id) {
+    return `<span class="badge badge--pool" title="${esc(T('advisor.unassignedHint'))}">${esc(T('advisor.unassigned'))}</span>`;
+  }
+  if (me && me.role === 'admin' && t.advisor_name) {
+    return `<span class="assignee" dir="auto">${esc(T('advisor.assignedTo', { name: t.advisor_name }))}</span>`;
+  }
+  return '';
+}
+
 function boardCard(t) {
   const closed = t.status === 'closed';
   return `
@@ -156,6 +168,7 @@ function boardCard(t) {
         </span>
         <span class="board-card__title" dir="auto">${esc(t.title)}</span>
         <span class="board-card__who"><span dir="auto">${esc(t.full_name)}</span> <span class="mono">(${esc(t.university_id)})</span></span>
+        ${assignee(t) ? `<span class="board-card__foot">${assignee(t)}</span>` : ''}
         ${closed && t.closed_by ? `<span class="board-card__foot">${T('advisor.resolvedBy', { name: esc(t.closed_by) })}</span>` : ''}
       </a>
     </li>`;
@@ -227,6 +240,7 @@ function ticketRow(t) {
           <span dir="auto">${esc(t.full_name)}</span>
           <span class="mono">${esc(t.university_id)}</span>
           <span>${esc(ago(t.updated_at))}</span>
+          ${assignee(t)}
         </span>
       </a>
     </li>`;
@@ -319,7 +333,8 @@ function renderChat(data) {
   $('#chat-meta').innerHTML = `
     <span dir="auto">${esc(ticket.full_name)}</span>
     <span class="mono">${esc(ticket.university_id)}</span>
-    <span>${esc(T('advisor.opened', { date: fmtDate(ticket.created_at) || '' }))}</span>`;
+    <span>${esc(T('advisor.opened', { date: fmtDate(ticket.created_at) || '' }))}</span>
+    ${assignee(ticket)}`;
   $('#close-ticket-btn').hidden = closed;
   $('#reopen-ticket-btn').hidden = !closed;
   $('#composer').hidden = closed;

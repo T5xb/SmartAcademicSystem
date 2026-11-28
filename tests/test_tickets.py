@@ -143,7 +143,7 @@ def test_students_get_a_sample_academic_record_once(sign_in):
     from src.accounts import samples, store
 
     sign_in()  # seeds the preset accounts
-    assert set(samples.seed_sample_records()) == {"441000001", "441000002", "441000003"}
+    assert set(samples.seed_sample_records()) == {f"441{i:06d}" for i in range(1, 26)}
     assert samples.seed_sample_records() == []  # never twice
     third = store.get_profile(store.get_user_by_username("441000003")["id"])
     record = third["transcript"]

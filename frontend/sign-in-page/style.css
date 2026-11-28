@@ -808,3 +808,24 @@ body {
 
 /* Hints: full-strength dark green for readable contrast. */
 [data-theme="light"] .field__hint { color: #07613A; }
+
+/* ---------- Male / female student choice (sign-up) ---------- */
+.gender-field { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
+.gender-field legend { padding: 0; margin-bottom: 6px; }
+.gender-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gender-choice__option {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px 12px; border-radius: 8px;
+  background-color: var(--input-bg); border: 1px solid var(--border);
+  font-size: 14px; color: var(--text-light); cursor: pointer;
+  transition: border-color var(--transition), background-color var(--transition), color var(--transition);
+}
+.gender-choice__option input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.gender-choice__option:hover { border-color: var(--emerald-40); }
+.gender-choice__option:has(input:checked) {
+  border-color: var(--emerald); background-color: var(--emerald-10); color: var(--emerald); font-weight: 600;
+}
+.gender-choice__option:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--emerald-35); }
+.gender-field.is-invalid .gender-choice__option { border-color: #ef4444; }
+[data-theme="light"] .gender-field.is-invalid .gender-choice__option { border-color: #dc2626; }

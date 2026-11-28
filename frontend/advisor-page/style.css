@@ -216,6 +216,9 @@ body {
 }
 .badge--ok { border-color: var(--primary-30); color: var(--primary); background-color: var(--primary-10); }
 .badge--off { border-color: var(--danger-30); color: var(--danger); background-color: var(--danger-10); }
+/* A ticket in the shared pool: no advisor owns it yet. Dashed = not yet placed. */
+.badge--pool { border-style: dashed; border-color: var(--gray-400); color: var(--gray-300); }
+.assignee { color: var(--gray-400); }
 
 .section { padding: 20px 0; border-top: 1px solid var(--border-60); }
 .section__title { margin-bottom: 12px; font-size: 15px; font-weight: 600; color: var(--white); }

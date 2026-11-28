@@ -70,6 +70,8 @@ class SignUpRequest(BaseModel):
     name: str = Field(min_length=3, max_length=120)
     password: str = Password
     remember: bool = False
+    # Picks an academic advisor of the same gender. Optional for older clients.
+    gender: Literal["male", "female"] | None = None
 
     @field_validator("name")
     @classmethod
@@ -157,7 +159,7 @@ def register(req: SignUpRequest, request: Request, response: Response):
         if len(hits) >= SIGNUPS_PER_HOUR:
             raise HTTPException(status_code=429, detail="Too many new accounts from this device. Try again later.")
     try:
-        user = store.create_user(req.username, req.name, "student", req.password)
+        user = store.create_user(req.username, req.name, "student", req.password, gender=req.gender)
     except store.UsernameTaken:
         raise HTTPException(
             status_code=409,
@@ -169,6 +171,7 @@ def register(req: SignUpRequest, request: Request, response: Response):
     from .samples import ensure_sample_record
 
     ensure_sample_record(user)
+    store.assign_least_loaded(user)
     _start_session(user, req.remember, request, response)
     return {"user": store.public_user(user)}
 
@@ -285,9 +288,15 @@ def _student_summary(student: dict, profile: dict) -> dict:
     }
 
 
+def _own_students_only(staff: dict) -> str | None:
+    """An advisor sees their own group of students; an admin sees everyone."""
+    return staff["id"] if staff["role"] == "advisor" else None
+
+
 @router.get("/advisor/students")
-def students(_: dict = Depends(require_advisor)):
-    return {"students": [_student_summary(s, p) for s, p in store.students_with_profiles()]}
+def students(staff: dict = Depends(require_advisor)):
+    rows = store.students_with_profiles(advisor_id=_own_students_only(staff))
+    return {"students": [_student_summary(s, p) for s, p in rows]}
 
 
 def student_detail(student_id: str) -> dict | None:
@@ -305,9 +314,11 @@ def student_detail(student_id: str) -> dict | None:
 
 
 @router.get("/advisor/students/{student_id}")
-def student(student_id: str, _: dict = Depends(require_advisor)):
+def student(student_id: str, staff: dict = Depends(require_advisor)):
     detail = student_detail(student_id)
-    if detail is None:
+    mine = _own_students_only(staff)
+    # Another advisor's student answers like a missing one.
+    if detail is None or (mine and detail["user"].get("advisor_id") != mine):
         raise HTTPException(status_code=404, detail="Student not found.")
     return detail
 
@@ -319,17 +330,33 @@ class NewUser(BaseModel):
     username: str = Field(pattern=USERNAME_PATTERN)
     name: str = Field(min_length=1, max_length=120)
     role: Literal["student", "advisor"]
+    gender: Literal["male", "female"] | None = None
 
 
 class UserUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
     active: bool | None = None
     role: Literal["student", "advisor", "admin"] | None = None
+    # A student's academic advisor: an advisor's id, or "" / null for none.
+    # Leaving the field out keeps the current advisor.
+    advisor_id: str | None = Field(default=None, max_length=64)
+    # "male", "female", or "" for not given. Leaving it out keeps it.
+    gender: Literal["male", "female", ""] | None = None
 
 
 @router.get("/admin/users")
 def users(_: dict = Depends(require_admin)):
-    return {"users": [store.public_user(u) for u in store.list_users()]}
+    all_users = store.list_users()
+    names = {u["id"]: u["name"] for u in all_users if u["role"] == "advisor"}
+    counts = store.advisor_counts()
+    result = []
+    for u in all_users:
+        item = store.public_user(u)
+        item["advisor_name"] = names.get(u.get("advisor_id")) if u["role"] == "student" else None
+        if u["role"] == "advisor":
+            item["student_count"] = counts.get(u["id"], 0)
+        result.append(item)
+    return {"users": result}
 
 
 @router.post("/admin/users", status_code=201)
@@ -337,7 +364,7 @@ def add_user(req: NewUser, _: dict = Depends(require_admin)):
     password = temporary_password()
     try:
         user = store.create_user(
-            req.username, req.name, req.role, password, must_change_password=True
+            req.username, req.name, req.role, password, must_change_password=True, gender=req.gender
         )
     except store.UsernameTaken:
         raise HTTPException(status_code=409, detail="This ID is already used by another account.")
@@ -345,6 +372,8 @@ def add_user(req: NewUser, _: dict = Depends(require_admin)):
     from .samples import ensure_sample_record
 
     ensure_sample_record(user)
+    store.assign_least_loaded(user)
+    user = store.get_user(user["id"])
     # Shown to the admin once; only its hash is stored.
     return {"user": store.public_user(user), "temporary_password": password}
 
@@ -365,7 +394,28 @@ def edit_user(user_id: str, req: UserUpdate, admin: dict = Depends(require_admin
     if req.role is not None and req.role != user["role"] and user["id"] == admin["id"]:
         raise HTTPException(status_code=400, detail="You can't change your own role.")
     new_role = req.role if req.role != user["role"] else None
+    change_gender = "gender" in req.model_fields_set
+    gender = (req.gender or None) if change_gender else user["gender"]
+    advisor_id = None
+    change_advisor = "advisor_id" in req.model_fields_set
+    if change_advisor:
+        if user["role"] != "student" or new_role is not None:
+            raise HTTPException(status_code=400, detail="Only a student account can have an academic advisor.")
+        advisor_id = (req.advisor_id or "").strip() or None
+        if advisor_id:
+            advisor = store.get_user(advisor_id)
+            if advisor is None or advisor["role"] != "advisor" or not advisor["active"]:
+                raise HTTPException(status_code=400, detail="Choose an active advisor account.")
+            if not store.same_gender({"gender": gender}, advisor):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Female students are advised by female advisors and male students by male advisors.",
+                )
     store.update_user(user_id, name=req.name, active=req.active, role=new_role)
+    if change_gender and gender != user["gender"]:
+        store.set_gender(user_id, gender)
+    if change_advisor:
+        store.set_advisor(user_id, advisor_id)
     forget_sessions()
     return {"user": store.public_user(store.get_user(user_id))}
 

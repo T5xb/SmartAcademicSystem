@@ -195,6 +195,17 @@ body.tk-raised .tk-dialog.is-tall { height: min(600px, calc(100vh - 220px)); }
 }
 .tk-choice__count.is-unread { background-color: var(--tk-primary); color: var(--tk-bg); font-weight: 700; }
 
+/* The student's academic advisor, above the two choices. */
+.tk-advisor {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin-bottom: 14px; padding: 10px 14px;
+  border: 1px solid var(--tk-border); border-inline-start: 3px solid var(--tk-primary);
+  border-radius: 10px; background-color: var(--tk-card-2);
+}
+.tk-advisor__label { font-size: 12px; color: var(--tk-muted); }
+.tk-advisor__name { font-size: 14px; font-weight: 600; color: var(--tk-text); }
+.tk-advisor--none { display: block; font-size: 12px; color: var(--tk-muted); border-inline-start-color: var(--tk-border); }
+
 .tk-note { margin-top: 16px; font-size: 12px; color: var(--tk-muted); text-align: center; }
 
 /* ---------- Form ---------- */

@@ -24,9 +24,9 @@ def test_password_hash_verifies_and_is_salted():
 # ---------------------------------------------------------------- sign-in
 
 
-def test_preset_accounts_are_one_admin_one_advisor_three_students(sign_in):
+def test_preset_accounts_are_one_admin_five_advisors_twenty_five_students(sign_in):
     roles = [u["role"] for u in store.list_users()]
-    assert sorted(roles) == ["admin", "advisor", "student", "student", "student"]
+    assert sorted(roles) == ["admin"] + ["advisor"] * 5 + ["student"] * 25
     # A restart doesn't create them again or reset a changed password.
     user = store.get_user_by_username(STUDENT)
     store.set_password(user["id"], "another-pass", must_change_password=False)
@@ -148,9 +148,10 @@ def test_profile_and_planner_are_kept_and_the_advisor_sees_them(sign_in):
 
     advisor = sign_in(ADVISOR)
     listed = {s["username"]: s for s in advisor.get("/api/advisor/students").json()["students"]}
-    assert set(listed) == {"441000001", "441000002", "441000003"}
+    # The advisor's own group: five boys (girls have female advisors).
+    assert set(listed) == {"441000001", "441000003", "441000005", "441000007", "441000009"}
     assert listed[STUDENT]["gpa"] == 4.5 and listed[STUDENT]["completed_count"] == 2
-    assert listed[STUDENT_2]["has_transcript"] is False
+    assert listed["441000003"]["has_transcript"] is False
 
     detail = advisor.get(f"/api/advisor/students/{listed[STUDENT]['id']}").json()
     assert detail["profile"]["transcript"]["completed"] == ["CS 1301", "CS 1302"]
@@ -165,11 +166,11 @@ def test_profile_and_planner_are_kept_and_the_advisor_sees_them(sign_in):
 
 def test_admin_adds_a_user_who_must_change_the_temporary_password(sign_in):
     admin = sign_in(ADMIN)
-    r = admin.post("/api/admin/users", json={"username": "441000009", "name": "طالب جديد", "role": "student"})
+    r = admin.post("/api/admin/users", json={"username": "441000090", "name": "طالب جديد", "role": "student"})
     assert r.status_code == 201
     temporary = r.json()["temporary_password"]
     assert admin.post(
-        "/api/admin/users", json={"username": "441000009", "name": "مكرر", "role": "student"}
+        "/api/admin/users", json={"username": "441000090", "name": "مكرر", "role": "student"}
     ).status_code == 409
     # The admin can't create another admin.
     assert admin.post(
@@ -177,7 +178,7 @@ def test_admin_adds_a_user_who_must_change_the_temporary_password(sign_in):
     ).status_code == 422
 
     new = sign_in()
-    r = new.post("/api/auth/login", json={"username": "441000009", "password": temporary})
+    r = new.post("/api/auth/login", json={"username": "441000090", "password": temporary})
     assert r.json()["user"]["must_change_password"] is True
     assert new.get("/api/me/chats").status_code == 403
     assert new.post(

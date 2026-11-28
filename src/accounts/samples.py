@@ -79,7 +79,12 @@ def ensure_sample_record(user: dict) -> bool:
     if user["role"] != "student":
         return False
     profile = store.get_profile(user["id"])
-    if profile.get("transcript"):
+    existing = profile.get("transcript")
+    if existing:
+        # A sample record follows a renamed preset student (a real one stays as imported).
+        student = existing.get("student") or {}
+        if existing.get("source") == "sample" and student.get("name") != user["name"]:
+            store.update_profile(user["id"], {"transcript": {**existing, "student": {**student, "name": user["name"]}}})
         return False
     record = sample_record(user)
     levels = _preset(user["username"]) or _pick(user["username"])

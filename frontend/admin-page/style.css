@@ -325,6 +325,7 @@ select.input { cursor: pointer; }
   padding: 4px 8px;
   font-size: 12px;
 }
+.input--advisor { min-width: 150px; max-width: 200px; }
 
 /* ---------- Toolbar ---------- */
 .toolbar {

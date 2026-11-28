@@ -164,6 +164,22 @@
           <p class="field__error" id="reg-name-error" role="alert" hidden></p>
         </div>
 
+        <!-- Students are advised by an advisor of the same gender. -->
+        <fieldset class="field gender-field" id="reg-gender" aria-describedby="reg-gender-error">
+          <legend class="field__label" data-i18n="signin.iAm">I am a</legend>
+          <div class="gender-choice">
+            <label class="gender-choice__option">
+              <input type="radio" name="reg-gender" value="male" required>
+              <span data-i18n="signin.maleStudent">Male student</span>
+            </label>
+            <label class="gender-choice__option">
+              <input type="radio" name="reg-gender" value="female">
+              <span data-i18n="signin.femaleStudent">Female student</span>
+            </label>
+          </div>
+          <p class="field__error" id="reg-gender-error" role="alert" hidden></p>
+        </fieldset>
+
         <div class="field">
           <div class="field__header">
             <label for="reg-password" class="field__label" data-i18n="signin.password">Password</label>

@@ -3,8 +3,10 @@ Advising tickets: a student opens one, then student and advisors chat in it
 until an advisor closes it.
 
 Status flow:  new  -> (an advisor replies) ->  in_progress  -> (closed by an advisor) ->  closed
-An advisor can reopen a closed ticket. Every advisor and admin sees every
-ticket; a student sees only their own. Tickets and their messages are kept
+An advisor can reopen a closed ticket. A ticket is assigned to the student's
+academic advisor when it is opened (and follows the student if the admin
+moves them); an advisor sees their own tickets plus unassigned ones (the
+shared pool, so none is lost), an admin sees all, a student only their own. Tickets and their messages are kept
 in the accounts database (tables sas_tickets and sas_ticket_messages).
 """
 
@@ -88,8 +90,22 @@ def _new_id() -> str:
     return secrets.token_hex(8)
 
 
+# Ticket rows carry the assigned advisor's name.
+_SELECT = (
+    "SELECT t.*, a.name AS advisor_name FROM sas_tickets t"
+    " LEFT JOIN sas_users a ON a.id = t.advisor_id"
+)
+
+
+def _scope(staff: dict | None) -> tuple[str, dict]:
+    """SQL limiting tickets to what this staff member may see."""
+    if staff is None or staff["role"] == "admin":
+        return "", {}
+    return " AND (t.advisor_id = :me OR t.advisor_id IS NULL)", {"me": staff["id"]}
+
+
 def get_ticket(ticket_id: str) -> dict | None:
-    return _ticket(_row("SELECT * FROM sas_tickets WHERE id = :id", {"id": ticket_id}))
+    return _ticket(_row(_SELECT + " WHERE t.id = :id", {"id": ticket_id}))
 
 
 def messages(ticket_id: str) -> list[dict]:
@@ -137,9 +153,10 @@ def create_ticket(student: dict, req: NewTicket) -> dict:
                 conn.execute(
                     text(
                         "INSERT INTO sas_tickets (id, number, student_id, full_name, university_id, title,"
-                        " status, created_at, updated_at, student_seen_at)"
+                        " status, created_at, updated_at, student_seen_at, advisor_id)"
                         " VALUES (:id, :number, :student_id, :full_name, :university_id, :title,"
-                        " 'new', :at, :at, :at)"
+                        " 'new', :at, :at, :at,"
+                        " (SELECT advisor_id FROM sas_users WHERE id = :student_id))"
                     ),
                     {
                         "id": ticket_id, "number": number, "student_id": student["id"],
@@ -221,34 +238,37 @@ def _start_of_today_utc() -> str:
     return midnight.astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
-def staff_counts() -> dict:
-    rows = _rows("SELECT status, COUNT(*) AS n FROM sas_tickets GROUP BY status")
+def staff_counts(staff: dict | None = None) -> dict:
+    where, params = _scope(staff)
+    rows = _rows(f"SELECT t.status, COUNT(*) AS n FROM sas_tickets t WHERE 1 = 1{where} GROUP BY t.status", params)
     counts = {status: 0 for status in STATUSES}
     for r in rows:
         counts[r.status] = int(r.n)
     today = _row(
-        "SELECT COUNT(*) AS n FROM sas_tickets WHERE created_at >= :since",
-        {"since": _start_of_today_utc()},
+        f"SELECT COUNT(*) AS n FROM sas_tickets t WHERE t.created_at >= :since{where}",
+        {"since": _start_of_today_utc(), **params},
     )
     return {"all": sum(counts.values()), **counts, "new_today": int(today.n) if today else 0}
 
 
-def search_tickets(status: str | None = None, q: str = "", limit: int | None = None) -> list[dict]:
-    query = "SELECT * FROM sas_tickets WHERE 1 = 1"
-    params: dict = {}
+def search_tickets(
+    status: str | None = None, q: str = "", limit: int | None = None, staff: dict | None = None
+) -> list[dict]:
+    where, params = _scope(staff)
+    query = _SELECT + " WHERE 1 = 1" + where
     if status:
-        query += " AND status = :status"
+        query += " AND t.status = :status"
         params["status"] = status
     q = q.strip()
     if q:
         number = q.upper().removeprefix("TK-").removeprefix("#")
         query += (
-            " AND (LOWER(title) LIKE :like OR LOWER(full_name) LIKE :like"
-            " OR university_id LIKE :like OR CAST(number AS TEXT) = :number)"
+            " AND (LOWER(t.title) LIKE :like OR LOWER(t.full_name) LIKE :like"
+            " OR t.university_id LIKE :like OR CAST(t.number AS TEXT) = :number)"
         )
         params["like"] = f"%{q.lower()}%"
         params["number"] = number
-    query += " ORDER BY updated_at DESC, number DESC"
+    query += " ORDER BY t.updated_at DESC, t.number DESC"
     if limit:
         query += " LIMIT :limit"
         params["limit"] = limit
@@ -258,7 +278,7 @@ def search_tickets(status: str | None = None, q: str = "", limit: int | None = N
 def student_tickets(student_id: str) -> list[dict]:
     return [
         _ticket(r) for r in _rows(
-            "SELECT * FROM sas_tickets WHERE student_id = :id ORDER BY updated_at DESC, number DESC",
+            _SELECT + " WHERE t.student_id = :id ORDER BY t.updated_at DESC, t.number DESC",
             {"id": student_id},
         )
     ]
@@ -267,8 +287,10 @@ def student_tickets(student_id: str) -> list[dict]:
 # ------------------------------------------------------------------ helpers
 
 
-def _found(ticket_id: str) -> dict:
-    ticket = get_ticket(ticket_id)
+def _found(ticket_id: str, staff: dict) -> dict:
+    where, params = _scope(staff)
+    ticket = _ticket(_row(_SELECT + " WHERE t.id = :id" + where, {"id": ticket_id, **params}))
+    # Another advisor's ticket answers like a missing one.
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found.")
     return ticket
@@ -303,7 +325,21 @@ def _with_messages(ticket: dict) -> dict:
 @router.get("/tickets")
 def my_tickets(student: dict = Depends(require_student)):
     tickets = student_tickets(student["id"])
-    return {"tickets": tickets, "unread": sum(t["unread"] for t in tickets)}
+    return {
+        "tickets": tickets,
+        "unread": sum(t["unread"] for t in tickets),
+        "advisor": _advisor_of(student),
+    }
+
+
+def _advisor_of(student: dict) -> dict | None:
+    """The student's academic advisor as the student sees it (name only)."""
+    row = _row(
+        "SELECT a.name FROM sas_users s JOIN sas_users a ON a.id = s.advisor_id"
+        " WHERE s.id = :id AND a.role = 'advisor' AND a.active = 1",
+        {"id": student["id"]},
+    )
+    return {"name": row.name} if row else None
 
 
 @router.post("/tickets", status_code=201)
@@ -336,31 +372,31 @@ def student_message(ticket_id: str, req: NewMessage, student: dict = Depends(req
 
 
 @router.get("/advisor/tickets")
-def staff_tickets(status: str | None = None, q: str = "", _: dict = Depends(require_advisor)):
+def staff_tickets(status: str | None = None, q: str = "", staff: dict = Depends(require_advisor)):
     if status and status not in STATUSES:
         raise HTTPException(status_code=422, detail="Unknown ticket status.")
-    return {"tickets": search_tickets(status, q), "counts": staff_counts()}
+    return {"tickets": search_tickets(status, q, staff=staff), "counts": staff_counts(staff)}
 
 
 @router.get("/advisor/tickets/overview")
-def staff_overview(_: dict = Depends(require_advisor)):
+def staff_overview(staff: dict = Depends(require_advisor)):
     """The dashboard: counts, and the latest tickets of each status."""
     return {
-        "counts": staff_counts(),
-        "recent": {s: search_tickets(s, limit=RECENT_PER_STATUS) for s in STATUSES},
+        "counts": staff_counts(staff),
+        "recent": {s: search_tickets(s, limit=RECENT_PER_STATUS, staff=staff) for s in STATUSES},
     }
 
 
 @router.get("/advisor/tickets/{ticket_id}")
-def staff_ticket(ticket_id: str, _: dict = Depends(require_advisor)):
-    ticket = _found(ticket_id)
+def staff_ticket(ticket_id: str, staff: dict = Depends(require_advisor)):
+    ticket = _found(ticket_id, staff)
     # The student's academic profile is shown under the conversation.
     return {**_with_messages(ticket), "student": student_detail(ticket["student_id"])}
 
 
 @router.post("/advisor/tickets/{ticket_id}/messages", status_code=201)
 def staff_message(ticket_id: str, req: NewMessage, staff: dict = Depends(require_advisor)):
-    ticket = _found(ticket_id)
+    ticket = _found(ticket_id, staff)
     message = _post(ticket, staff, req.body)
     if req.close:
         set_status(ticket_id, "closed", staff)
@@ -369,7 +405,7 @@ def staff_message(ticket_id: str, req: NewMessage, staff: dict = Depends(require
 
 @router.post("/advisor/tickets/{ticket_id}/close")
 def close_ticket(ticket_id: str, staff: dict = Depends(require_advisor)):
-    ticket = _found(ticket_id)
+    ticket = _found(ticket_id, staff)
     if ticket["status"] != "closed":
         set_status(ticket_id, "closed", staff)
     return {"ticket": get_ticket(ticket_id)}
@@ -377,7 +413,7 @@ def close_ticket(ticket_id: str, staff: dict = Depends(require_advisor)):
 
 @router.post("/advisor/tickets/{ticket_id}/reopen")
 def reopen_ticket(ticket_id: str, staff: dict = Depends(require_advisor)):
-    ticket = _found(ticket_id)
+    ticket = _found(ticket_id, staff)
     if ticket["status"] == "closed":
         set_status(ticket_id, "in_progress" if ticket["last_staff_reply_at"] else "new", staff)
     return {"ticket": get_ticket(ticket_id)}
