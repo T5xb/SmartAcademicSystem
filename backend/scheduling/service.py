@@ -9,20 +9,20 @@ import logging
 import threading
 import time
 from dataclasses import replace
-from itertools import combinations
 from datetime import datetime
+from itertools import combinations
 from typing import BinaryIO, Dict, List, Optional, Set
 
-from .code_mapping import map_transcript_codes
 from . import offerings
+from .code_mapping import map_transcript_codes
 from .course_data import CS_ELECTIVE_POOL_CODES, LEVEL_MAP, MAX_REQUIRED_ELECTIVES
 from .csp_scheduler import StudentCSPScheduler, evaluate_schedule
-from .models import Course, CourseSection, Student, parse_exam_datetime
+from .models import DAYS, UNKNOWN, Course, CourseSection, Student, parse_exam_datetime
 from .transcript_parser import parse_transcript
-from .validation import validate_course_selection
+from .validation import error_text, selection_problems
 
 # Column order of the timetable in the web page (Sunday..Thursday).
-DAY_INDEX = {"الأحد": 0, "الاثنين": 1, "الثلاثاء": 2, "الأربعاء": 3, "الخميس": 4}
+DAY_INDEX = {day: index for index, day in enumerate(DAYS)}
 
 COLORS = [
     "#16d076", "#a855f7", "#3b82f6", "#f97316", "#06b6d4", "#ec4899", "#eab308",
@@ -125,7 +125,7 @@ def _section_json(section: CourseSection) -> dict:
         "crn": section.crn or section.section_id,
         "capacity": section.capacity,
         "enrolled": section.enrolled,
-        "instructor": "" if section.doctor_name == "غير محدد" else section.doctor_name,
+        "instructor": "" if section.doctor_name == UNKNOWN else section.doctor_name,
         "meetings": meetings,
     }
 
@@ -176,24 +176,7 @@ def _target_courses(codes: List[str], include_closed: bool) -> List[Course]:
 # ---------------------------------------------------------------- why nothing fits
 # Each problem is {"kind": ..., plus the names/values the page needs to write
 # the message and the fix}. The page translates them, so they stay plain data.
-
-def _selection_problems(targets: List[Course], completed: List[str], max_credits: int) -> List[dict]:
-    problems = []
-    for course in targets:
-        for code in course.prerequisites:
-            if code not in completed:
-                prereq = COURSE_BY_CODE.get(code)
-                problems.append({"kind": "prereq", "course": course.name, "code": course.code,
-                                 "prereq": prereq.name if prereq else code})
-    total = sum(c.credit_hours for c in targets)
-    if total > max_credits:
-        problems.append({"kind": "credits", "total": total, "max": max_credits})
-    electives = [c for c in targets if c.code in CS_ELECTIVE_POOL_CODES]
-    if len(electives) > MAX_REQUIRED_ELECTIVES:
-        problems.append({"kind": "electives", "n": len(electives), "max": MAX_REQUIRED_ELECTIVES,
-                         "names": [c.name for c in electives]})
-    return problems
-
+# The problems with the selection itself are in validation.py.
 
 def _schedule_problems(targets: List[Course], scheduler: StudentCSPScheduler, student: Student,
                        locks: Dict[str, str], time_from: str, time_to: str,
@@ -277,13 +260,13 @@ def generate(
         # credit-hour and elective checks apply.
         completed_courses = [p for c in targets for p in c.prerequisites]
     student = Student("web", completed_courses, targets)
-    errors = validate_course_selection(
-        targets, student, course_db, max_credit_hours,
+    problems = selection_problems(
+        targets, completed_courses, COURSE_BY_CODE, max_credit_hours,
         elective_pool_codes=CS_ELECTIVE_POOL_CODES, max_electives=MAX_REQUIRED_ELECTIVES,
     )
-    if errors:
-        result["errors"] = errors
-        result["problems"] = _selection_problems(targets, student.completed_courses, max_credit_hours)
+    if problems:
+        result["problems"] = problems
+        result["errors"] = [error_text(p) for p in problems]
         return result
 
     scheduler = StudentCSPScheduler(
@@ -341,23 +324,42 @@ def _suggest(completed: Set[str], max_credits: int = SUGGESTED_CREDITS) -> List[
     return [c.code for c in picked]
 
 
+def transcript_record(*, student: dict, gpa, earned_hours, completed: Set[str], unmapped: Set[str],
+                      not_passed: Set[str], warnings: List[str], parsed_courses: int) -> dict:
+    """
+    The academic record as the pages read it and the student's profile keeps
+    it. Built here for an imported transcript and for a sample one
+    (backend/accounts/samples.py), so both always have the same shape.
+    """
+    return {
+        "student": student,
+        "gpa": gpa,
+        "earned_hours": earned_hours,
+        "completed": sorted(completed),
+        "unmapped": sorted(unmapped),
+        "not_passed": sorted(not_passed),
+        "eligible": [c.code for c in _eligible(completed)],
+        "suggested": _suggest(completed),
+        "warnings": warnings,
+        "parsed_courses": parsed_courses,
+        "parsed_at": datetime.now().isoformat(timespec="seconds"),
+    }
+
+
 def import_transcript(pdf: BinaryIO) -> dict:
     refresh()
     data = parse_transcript(pdf)
     completed, unmapped = map_transcript_codes(data.completed_course_codes())
-    return {
-        "student": {
+    return transcript_record(
+        student={
             "name": data.student_name, "id": data.student_id,
             "college": data.college, "major": data.major,
         },
-        "gpa": data.cumulative_gpa,
-        "earned_hours": data.cumulative_earned_hours,
-        "completed": sorted(completed),
-        "unmapped": sorted(unmapped),
-        "not_passed": sorted(data.failed_or_withdrawn_course_codes()),
-        "eligible": [c.code for c in _eligible(completed)],
-        "suggested": _suggest(completed),
-        "warnings": data.parse_warnings[:20],
-        "parsed_courses": len(data.courses),
-        "parsed_at": datetime.now().isoformat(timespec="seconds"),
-    }
+        gpa=data.cumulative_gpa,
+        earned_hours=data.cumulative_earned_hours,
+        completed=completed,
+        unmapped=unmapped,
+        not_passed=data.failed_or_withdrawn_course_codes(),
+        warnings=data.parse_warnings[:20],
+        parsed_courses=len(data.courses),
+    )

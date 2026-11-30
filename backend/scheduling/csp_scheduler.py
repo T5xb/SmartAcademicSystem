@@ -7,7 +7,7 @@ Constraint Satisfaction Problem (CSP) based timetable scheduler.
 checking)، وتشخيص مبسّط لسبب فشل الجدولة عند عدم وجود حل.
 """
 from typing import Dict, List, Optional
-from .models import Student, Course, CourseSection, parse_exam_datetime
+from .models import Student, Course, CourseSection, parse_exam_datetime, to_minutes
 
 
 class StudentCSPScheduler:
@@ -50,8 +50,8 @@ class StudentCSPScheduler:
         return sections
 
     def _within_time_window(self, section: CourseSection) -> bool:
-        start_bound = self._to_minutes(self.start_time)
-        end_bound = self._to_minutes(self.end_time)
+        start_bound = to_minutes(self.start_time)
+        end_bound = to_minutes(self.end_time)
         for ts in section.time_slots:
             if any(off_day in ts.days for off_day in self.off_days):
                 return False
@@ -59,23 +59,15 @@ class StudentCSPScheduler:
                 return False
         return True
 
-    @staticmethod
-    def _to_minutes(t: str) -> int:
-        h, m = map(int, t.split(":"))
-        return h * 60 + m
-
     # ---------- التحقق من H2 (تعارض المحاضرات) و H3 (تعارض الفاينل) ----------
 
     def _is_conflict(self, section1: CourseSection, section2: CourseSection) -> bool:
         # Same day and overlapping minutes. The admin's Excel file can give any
         # times, so two different slots (08:00-09:15 and 09:00-10:15) can clash.
-        for a in section1.time_slots:
-            for b in section2.time_slots:
-                if a.index == b.index:
-                    return True
-                if set(a.days) & set(b.days) and                         a.start_minutes() < b.end_minutes() and b.start_minutes() < a.end_minutes():
-                    return True
-        return False
+        return any(
+            a.index == b.index or a.overlaps(b)
+            for a in section1.time_slots for b in section2.time_slots
+        )
 
     def _exam_clash(self, course1: Course, course2: Course) -> bool:
         exam1 = parse_exam_datetime(course1.final_exam)
@@ -239,11 +231,11 @@ def evaluate_schedule(schedule: Dict[str, CourseSection], prefer_morning: bool =
 
     # f_gap: لكل يوم فيه أكثر من محاضرة، نحسب الفجوات بين نهاية محاضرة وبداية التالية
     gaps = []
-    for day, times in day_meetings.items():
+    for times in day_meetings.values():
         # كل عنصرين متتاليين (start, end) لنفس المحاضرة؛ نعيد تجميعها إلى فترات ثم نرتبها
         intervals = sorted(zip(times[0::2], times[1::2]))
-        for (s1, e1), (s2, e2) in zip(intervals, intervals[1:]):
-            gaps.append(max(0, s2 - e1))
+        for (_, end), (next_start, _) in zip(intervals, intervals[1:]):
+            gaps.append(max(0, next_start - end))
     if gaps:
         avg_gap = sum(gaps) / len(gaps)
         f_gap = max(0.0, 1 - avg_gap / 180)  # 180 دقيقة = أقصى فجوة تُحتسب
