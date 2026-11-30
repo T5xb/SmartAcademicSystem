@@ -112,6 +112,16 @@ class NodeCitationProcessor(BaseNodePostprocessor):
         return nodes
 
 
+class CitationSynthesizer(CompactAndRefine):
+    """Writes the answer with the prompts above."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            text_qa_template=PromptTemplate(CITATION_QA_PROMPT),
+            refine_template=PromptTemplate(CITATION_REFINE_PROMPT),
+        )
+
+
 def enable_citation(query_engine_tool: QueryEngineTool) -> QueryEngineTool:
     """Make the tool answer with the prompts above, citing the chunks it used."""
     query_engine = query_engine_tool.query_engine
@@ -120,10 +130,7 @@ def enable_citation(query_engine_tool: QueryEngineTool) -> QueryEngineTool:
             "Citation feature requires a RetrieverQueryEngine. Your tool's query engine is a "
             f"{type(query_engine)}."
         )
-    query_engine._response_synthesizer = CompactAndRefine(
-        text_qa_template=PromptTemplate(CITATION_QA_PROMPT),
-        refine_template=PromptTemplate(CITATION_REFINE_PROMPT),
-    )
+    query_engine._response_synthesizer = CitationSynthesizer()
     query_engine._node_postprocessors += [NodeCitationProcessor()]
     return query_engine_tool
 

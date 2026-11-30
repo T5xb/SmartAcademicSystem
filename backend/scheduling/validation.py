@@ -44,9 +44,9 @@ def check_elective_pool_limit(target_courses: List[Course], elective_pool_codes:
     return []
 
 
-def selection_problems(target_courses: List[Course], completed_courses: List[str],
-                       course_by_code: Dict[str, Course], max_credit_hours: int,
-                       elective_pool_codes: Set[str], max_electives: int) -> List[dict]:
+def validate_course_selection(target_courses: List[Course], completed_courses: List[str],
+                              course_by_code: Dict[str, Course], max_credit_hours: int,
+                              elective_pool_codes: Set[str], max_electives: int) -> List[dict]:
     """كل مشاكل الاختيار: متطلبات سابقة + حد الساعات + حد الاختياريات."""
     return (
         check_prerequisites(target_courses, completed_courses, course_by_code)

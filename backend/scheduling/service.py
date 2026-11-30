@@ -19,7 +19,7 @@ from .course_data import CS_ELECTIVE_POOL_CODES, LEVEL_MAP, MAX_REQUIRED_ELECTIV
 from .csp_scheduler import StudentCSPScheduler, evaluate_schedule
 from .models import DAYS, UNKNOWN, Course, CourseSection, Student, parse_exam_datetime
 from .transcript_parser import parse_transcript
-from .validation import error_text, selection_problems
+from .validation import error_text, validate_course_selection
 
 # Column order of the timetable in the web page (Sunday..Thursday).
 DAY_INDEX = {day: index for index, day in enumerate(DAYS)}
@@ -260,7 +260,7 @@ def generate(
         # credit-hour and elective checks apply.
         completed_courses = [p for c in targets for p in c.prerequisites]
     student = Student("web", completed_courses, targets)
-    problems = selection_problems(
+    problems = validate_course_selection(
         targets, completed_courses, COURSE_BY_CODE, max_credit_hours,
         elective_pool_codes=CS_ELECTIVE_POOL_CODES, max_electives=MAX_REQUIRED_ELECTIVES,
     )
