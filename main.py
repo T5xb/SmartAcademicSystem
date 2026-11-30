@@ -26,6 +26,7 @@ from backend.chatbot.clarify import MAX_HISTORY  # noqa: E402
 from backend.chatbot.vector_store import DATA_DIR  # noqa: E402
 from backend.scheduling.api import admin_router as courses_admin_router  # noqa: E402
 from backend.scheduling.api import router as schedule_router  # noqa: E402
+from backend.visitor import client_address  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("gp2-chatbot")
@@ -178,15 +179,6 @@ CHAT_RATE_LIMIT = int(os.getenv("CHAT_RATE_LIMIT", "60"))
 _chat_hits: dict[str, deque] = defaultdict(deque)
 
 
-def _client_address(request: Request) -> str:
-    # Through the ngrok tunnel every visitor arrives from 127.0.0.1; the
-    # tunnel adds the visitor's own address at the end of X-Forwarded-For.
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        return forwarded.split(",")[-1].strip()
-    return request.client.host if request.client else "unknown"
-
-
 def _check_chat_rate(request: Request) -> None:
     if CHAT_RATE_LIMIT <= 0:
         return
@@ -194,7 +186,7 @@ def _check_chat_rate(request: Request) -> None:
     if len(_chat_hits) > 5000:  # forget addresses that went quiet
         for address in [a for a, h in _chat_hits.items() if not h or now - h[-1] > 60]:
             del _chat_hits[address]
-    hits = _chat_hits[_client_address(request)]
+    hits = _chat_hits[client_address(request)]
     while hits and now - hits[0] > 60:
         hits.popleft()
     if len(hits) >= CHAT_RATE_LIMIT:

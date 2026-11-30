@@ -7,6 +7,7 @@ The SQL is kept to what both databases understand: text columns, JSON stored
 as text, ISO-8601 UTC timestamps (which sort correctly as strings).
 """
 
+import functools
 import logging
 import os
 import threading
@@ -152,7 +153,7 @@ def _create_engine(url: str) -> Engine:
     # and the index uses some of them too.
     # No pre-ping: the database is far away, and a ping before every query
     # tripled its time. A connection the pooler dropped is retried instead
-    # (store.py), and idle ones are replaced after four minutes.
+    # (retry_once), and idle ones are replaced after four minutes.
     return create_engine(url, pool_size=3, max_overflow=2, pool_recycle=240)
 
 
@@ -203,6 +204,33 @@ def get_engine() -> Engine:
                 _init_with_retry(engine)
                 _engine = engine
     return _engine
+
+
+def retry_once(fn):
+    """Run again once when the connection was lost (the pooler closes idle
+    ones). Only for a function that is one transaction, so nothing is half done."""
+
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except OperationalError:
+            return fn(*args, **kwargs)
+
+    return wrapper
+
+
+@retry_once
+def fetch_all(query: str, params: dict | None = None) -> list:
+    # Autocommit: a read needs no transaction, which saves two round trips
+    # (BEGIN and ROLLBACK) to a database on another continent.
+    with get_engine().connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+        return conn.execute(text(query), params or {}).all()
+
+
+def fetch_one(query: str, params: dict | None = None):
+    rows = fetch_all(query, params)
+    return rows[0] if rows else None
 
 
 def reset_engine() -> None:

@@ -5,12 +5,10 @@ import os
 import secrets
 from datetime import datetime, timedelta, timezone
 
-import functools
-
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.exc import IntegrityError
 
-from .db import get_engine, now_iso
+from .db import fetch_all, fetch_one, get_engine, now_iso, retry_once
 from .security import hash_password, hash_token, new_token
 
 ROLES = ("student", "advisor", "admin")
@@ -71,33 +69,6 @@ class UsernameTaken(Exception):
     pass
 
 
-def _retry(fn):
-    """Run again once when the connection was lost (the pooler closes idle
-    ones). Every function here is one transaction, so nothing is half done."""
-
-    @functools.wraps(fn)
-    def wrapper(*args, **kwargs):
-        try:
-            return fn(*args, **kwargs)
-        except OperationalError:
-            return fn(*args, **kwargs)
-
-    return wrapper
-
-
-@_retry
-def _rows(query: str, params: dict | None = None) -> list:
-    # Autocommit: a read needs no transaction, which saves two round trips
-    # (BEGIN and ROLLBACK) to a database on another continent.
-    with get_engine().connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
-        return conn.execute(text(query), params or {}).all()
-
-
-def _row(query: str, params: dict | None = None):
-    rows = _rows(query, params)
-    return rows[0] if rows else None
-
-
 def normalize_username(username: str) -> str:
     return (username or "").strip().lower()
 
@@ -154,7 +125,7 @@ def create_user(
 
 
 def _user_by(column: str, value: str) -> dict | None:
-    return _user(_row(f"SELECT * FROM sas_users WHERE {column} = :v", {"v": value}))
+    return _user(fetch_one(f"SELECT * FROM sas_users WHERE {column} = :v", {"v": value}))
 
 
 def get_user(user_id: str) -> dict | None:
@@ -171,10 +142,10 @@ def list_users(role: str | None = None) -> list[dict]:
     if role:
         query += " WHERE role = :role"
         params["role"] = role
-    return [_user(r) for r in _rows(query + " ORDER BY role, name", params)]
+    return [_user(r) for r in fetch_all(query + " ORDER BY role, name", params)]
 
 
-@_retry
+@retry_once
 def update_user(
     user_id: str, *, name: str | None = None, active: bool | None = None, role: str | None = None
 ) -> None:
@@ -215,7 +186,7 @@ def update_user(
                 conn.execute(text("DELETE FROM sas_sessions WHERE user_id = :id"), {"id": user_id})
 
 
-@_retry
+@retry_once
 def set_password(
     user_id: str, password: str, *, must_change_password: bool, keep_token: str | None = None
 ) -> None:
@@ -317,7 +288,7 @@ def assign_least_loaded(student: dict) -> dict | None:
     return advisor
 
 
-@_retry
+@retry_once
 def set_advisor(student_id: str, advisor_id: str | None) -> None:
     """Link a student to an advisor (None = no advisor). Their tickets, open
     and closed, follow them, so the new advisor has the whole history."""
@@ -340,14 +311,14 @@ def _release_students(conn, advisor_id: str) -> None:
 
 def advisor_counts() -> dict[str, int]:
     """{advisor id: number of students}."""
-    rows = _rows(
+    rows = fetch_all(
         "SELECT advisor_id, COUNT(*) AS n FROM sas_users"
         " WHERE role = 'student' AND advisor_id IS NOT NULL GROUP BY advisor_id"
     )
     return {r.advisor_id: int(r.n) for r in rows}
 
 
-@_retry
+@retry_once
 def set_gender(user_id: str, gender: str | None) -> None:
     """Change an account's gender and keep every pairing same-gender: a
     student moves to the least-loaded advisor of the new gender; an advisor
@@ -395,7 +366,7 @@ def assign_unlinked_once() -> int:
 # --------------------------------------------------------------- sessions
 
 
-@_retry
+@retry_once
 def create_session(user_id: str, lifetime: timedelta) -> str:
     token = new_token()
     now = datetime.now(timezone.utc)
@@ -414,7 +385,7 @@ def create_session(user_id: str, lifetime: timedelta) -> str:
 
 def session_user(token: str) -> dict | None:
     """The active user this session token belongs to, or None."""
-    row = _row(
+    row = fetch_one(
         "SELECT u.* FROM sas_sessions s JOIN sas_users u ON u.id = s.user_id"
         " WHERE s.token_hash = :t AND s.expires_at > :now AND u.active = 1",
         {"t": hash_token(token), "now": now_iso()},
@@ -422,7 +393,7 @@ def session_user(token: str) -> dict | None:
     return _user(row)
 
 
-@_retry
+@retry_once
 def delete_session(token: str) -> None:
     with get_engine().begin() as conn:
         conn.execute(text("DELETE FROM sas_sessions WHERE token_hash = :t"), {"t": hash_token(token)})
@@ -432,13 +403,13 @@ def delete_session(token: str) -> None:
 
 
 def list_chats(user_id: str) -> list[dict]:
-    rows = _rows(
+    rows = fetch_all(
         "SELECT data FROM sas_chats WHERE user_id = :u ORDER BY updated_at DESC", {"u": user_id}
     )
     return [json.loads(r[0]) for r in rows]
 
 
-@_retry
+@retry_once
 def save_chat(user_id: str, chat_id: str, chat: dict) -> None:
     data = json.dumps(chat, ensure_ascii=False)
     if len(data.encode("utf-8")) > MAX_CHAT_BYTES:
@@ -469,7 +440,7 @@ def save_chat(user_id: str, chat_id: str, chat: dict) -> None:
         )
 
 
-@_retry
+@retry_once
 def delete_chat(user_id: str, chat_id: str | None = None) -> None:
     """Delete one chat, or all of the user's chats when `chat_id` is None."""
     query = "DELETE FROM sas_chats WHERE user_id = :u"
@@ -482,14 +453,14 @@ def delete_chat(user_id: str, chat_id: str | None = None) -> None:
 
 
 def count_chats(user_id: str) -> int:
-    return int(_row("SELECT count(*) FROM sas_chats WHERE user_id = :u", {"u": user_id})[0] or 0)
+    return int(fetch_one("SELECT count(*) FROM sas_chats WHERE user_id = :u", {"u": user_id})[0] or 0)
 
 
 # ---------------------------------------------------------------- profiles
 
 
 def get_profile(user_id: str) -> dict:
-    row = _row("SELECT data FROM sas_profiles WHERE user_id = :u", {"u": user_id})
+    row = fetch_one("SELECT data FROM sas_profiles WHERE user_id = :u", {"u": user_id})
     return json.loads(row[0]) if row else {}
 
 
@@ -503,7 +474,7 @@ def students_with_profiles(advisor_id: str | None = None) -> list[tuple[dict, di
     if advisor_id:
         query += " AND u.advisor_id = :a"
         params["a"] = advisor_id
-    rows = _rows(query + " ORDER BY u.name", params)
+    rows = fetch_all(query + " ORDER BY u.name", params)
     result = []
     for row in rows:
         user = _user(row)
@@ -512,7 +483,7 @@ def students_with_profiles(advisor_id: str | None = None) -> list[tuple[dict, di
     return result
 
 
-@_retry
+@retry_once
 def update_profile(user_id: str, changes: dict) -> dict:
     """Merge `changes` into the profile's top-level keys and return the result."""
     params = {"u": user_id, "now": now_iso()}
@@ -542,11 +513,11 @@ def update_profile(user_id: str, changes: dict) -> dict:
 
 
 def get_meta(key: str, default: str = "") -> str:
-    row = _row("SELECT value FROM sas_meta WHERE key = :k", {"k": key})
+    row = fetch_one("SELECT value FROM sas_meta WHERE key = :k", {"k": key})
     return row[0] if row else default
 
 
-@_retry
+@retry_once
 def set_meta(key: str, value: str) -> None:
     with get_engine().begin() as conn:
         updated = conn.execute(

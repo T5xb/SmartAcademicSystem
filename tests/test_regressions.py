@@ -185,11 +185,11 @@ def test_profile_changes_made_at_the_same_time_are_all_kept(monkeypatch):
 
 
 def test_a_profile_that_is_too_large_is_not_saved():
-    from backend.accounts import store
+    from backend.accounts import db, store
 
     with pytest.raises(ValueError):
         store.update_profile("new", {"x": "a" * store.MAX_PROFILE_BYTES})
-    assert store._row("SELECT * FROM sas_profiles WHERE user_id = 'new'") is None
+    assert db.fetch_one("SELECT * FROM sas_profiles WHERE user_id = 'new'") is None
     store.update_profile("old", {"major": "CS"})
     with pytest.raises(ValueError):
         store.update_profile("old", {"x": "a" * store.MAX_PROFILE_BYTES})

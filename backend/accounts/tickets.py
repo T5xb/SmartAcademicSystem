@@ -6,8 +6,9 @@ Status flow:  new  -> (an advisor replies) ->  in_progress  -> (closed by an adv
 An advisor can reopen a closed ticket. A ticket is assigned to the student's
 academic advisor when it is opened (and follows the student if the admin
 moves them); an advisor sees their own tickets plus unassigned ones (the
-shared pool, so none is lost), an admin sees all, a student only their own. Tickets and their messages are kept
-in the accounts database (tables sas_tickets and sas_ticket_messages).
+shared pool, so none is lost), an admin sees all, a student only their own.
+Tickets and their messages are kept in the accounts database (tables
+sas_tickets and sas_ticket_messages).
 """
 
 import secrets
@@ -19,9 +20,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from .api import student_detail
-from .db import get_engine
+from .db import fetch_all, fetch_one, get_engine, retry_once
 from .deps import require_advisor, require_student
-from .store import _retry, _row, _rows
 
 STATUSES = ("new", "in_progress", "closed")
 FIRST_NUMBER = 4000          # the first ticket is TK-4001
@@ -58,7 +58,7 @@ class NewMessage(BaseModel):
 # ------------------------------------------------------------------ store
 
 
-def now_iso() -> str:
+def _precise_now() -> str:
     # Microseconds, unlike db.now_iso(): "replied after the student last
     # looked" and message order must hold within the same second too.
     return datetime.now(timezone.utc).isoformat(timespec="microseconds")
@@ -81,10 +81,6 @@ def _ticket(row) -> dict | None:
     return t
 
 
-def _message(row) -> dict:
-    return dict(row._mapping)
-
-
 def _new_id() -> str:
     return secrets.token_hex(8)
 
@@ -104,12 +100,12 @@ def _scope(staff: dict | None) -> tuple[str, dict]:
 
 
 def get_ticket(ticket_id: str) -> dict | None:
-    return _ticket(_row(_SELECT + " WHERE t.id = :id", {"id": ticket_id}))
+    return _ticket(fetch_one(_SELECT + " WHERE t.id = :id", {"id": ticket_id}))
 
 
 def messages(ticket_id: str) -> list[dict]:
     return [
-        _message(r) for r in _rows(
+        dict(r._mapping) for r in fetch_all(
             "SELECT * FROM sas_ticket_messages WHERE ticket_id = :id ORDER BY created_at, id",
             {"id": ticket_id},
         )
@@ -136,12 +132,12 @@ def _insert_message(conn, ticket_id: str, user: dict, body: str, at: str) -> dic
     return message
 
 
-@_retry
+@retry_once
 def create_ticket(student: dict, req: NewTicket) -> dict:
     # The number is the next free one; two students opening a ticket in the
     # same instant collide on the UNIQUE number, so that case tries again.
     for _ in range(5):
-        at = now_iso()
+        at = _precise_now()
         ticket_id = _new_id()
         try:
             with get_engine().begin() as conn:
@@ -171,9 +167,9 @@ def create_ticket(student: dict, req: NewTicket) -> dict:
     raise HTTPException(status_code=503, detail="Couldn't open the ticket right now. Please try again.")
 
 
-@_retry
+@retry_once
 def add_message(ticket: dict, user: dict, body: str) -> dict:
-    at = now_iso()
+    at = _precise_now()
     staff = user["role"] != "student"
     with get_engine().begin() as conn:
         message = _insert_message(conn, ticket["id"], user, body, at)
@@ -195,9 +191,9 @@ def add_message(ticket: dict, user: dict, body: str) -> dict:
     return message
 
 
-@_retry
+@retry_once
 def set_status(ticket_id: str, status: str, user: dict) -> None:
-    at = now_iso()
+    at = _precise_now()
     with get_engine().begin() as conn:
         if status == "closed":
             conn.execute(
@@ -217,17 +213,17 @@ def set_status(ticket_id: str, status: str, user: dict) -> None:
             )
 
 
-@_retry
+@retry_once
 def mark_seen(ticket_id: str) -> None:
     with get_engine().begin() as conn:
         conn.execute(
             text("UPDATE sas_tickets SET student_seen_at = :at WHERE id = :id"),
-            {"at": now_iso(), "id": ticket_id},
+            {"at": _precise_now(), "id": ticket_id},
         )
 
 
 def message_count(ticket_id: str) -> int:
-    row = _row("SELECT COUNT(*) AS n FROM sas_ticket_messages WHERE ticket_id = :id", {"id": ticket_id})
+    row = fetch_one("SELECT COUNT(*) AS n FROM sas_ticket_messages WHERE ticket_id = :id", {"id": ticket_id})
     return int(row.n) if row else 0
 
 
@@ -239,11 +235,11 @@ def _start_of_today_utc() -> str:
 
 def staff_counts(staff: dict | None = None) -> dict:
     where, params = _scope(staff)
-    rows = _rows(f"SELECT t.status, COUNT(*) AS n FROM sas_tickets t WHERE 1 = 1{where} GROUP BY t.status", params)
+    rows = fetch_all(f"SELECT t.status, COUNT(*) AS n FROM sas_tickets t WHERE 1 = 1{where} GROUP BY t.status", params)
     counts = {status: 0 for status in STATUSES}
     for r in rows:
         counts[r.status] = int(r.n)
-    today = _row(
+    today = fetch_one(
         f"SELECT COUNT(*) AS n FROM sas_tickets t WHERE t.created_at >= :since{where}",
         {"since": _start_of_today_utc(), **params},
     )
@@ -271,12 +267,12 @@ def search_tickets(
     if limit:
         query += " LIMIT :limit"
         params["limit"] = limit
-    return [_ticket(r) for r in _rows(query, params)]
+    return [_ticket(r) for r in fetch_all(query, params)]
 
 
 def student_tickets(student_id: str) -> list[dict]:
     return [
-        _ticket(r) for r in _rows(
+        _ticket(r) for r in fetch_all(
             _SELECT + " WHERE t.student_id = :id ORDER BY t.updated_at DESC, t.number DESC",
             {"id": student_id},
         )
@@ -288,7 +284,7 @@ def student_tickets(student_id: str) -> list[dict]:
 
 def _found(ticket_id: str, staff: dict) -> dict:
     where, params = _scope(staff)
-    ticket = _ticket(_row(_SELECT + " WHERE t.id = :id" + where, {"id": ticket_id, **params}))
+    ticket = _ticket(fetch_one(_SELECT + " WHERE t.id = :id" + where, {"id": ticket_id, **params}))
     # Another advisor's ticket answers like a missing one.
     if ticket is None:
         raise HTTPException(status_code=404, detail="Ticket not found.")
@@ -333,7 +329,7 @@ def my_tickets(student: dict = Depends(require_student)):
 
 def _advisor_of(student: dict) -> dict | None:
     """The student's academic advisor as the student sees it (name only)."""
-    row = _row(
+    row = fetch_one(
         "SELECT a.name FROM sas_users s JOIN sas_users a ON a.id = s.advisor_id"
         " WHERE s.id = :id AND a.role = 'advisor' AND a.active = 1",
         {"id": student["id"]},

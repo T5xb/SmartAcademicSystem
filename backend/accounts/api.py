@@ -10,6 +10,8 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 
+from backend.visitor import client_address
+
 from . import store
 from .deps import (
     SESSION_COOKIE,
@@ -82,15 +84,6 @@ class SignUpRequest(BaseModel):
         return value
 
 
-def _client_address(request: Request) -> str:
-    # Same rule as the chat rate limit: through ngrok the visitor's own
-    # address is the last entry of X-Forwarded-For.
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        return forwarded.split(",")[-1].strip()
-    return request.client.host if request.client else "unknown"
-
-
 def _is_https(request: Request) -> bool:
     return request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
 
@@ -108,7 +101,7 @@ def _recent_failures(key: str) -> deque:
 @router.post("/auth/login")
 def login(req: LoginRequest, request: Request, response: Response):
     username = store.normalize_username(req.username)
-    key = f"{_client_address(request)}|{username}"
+    key = f"{client_address(request)}|{username}"
     failures = _recent_failures(key)
     if LOGIN_ATTEMPTS > 0 and len(failures) >= LOGIN_ATTEMPTS:
         raise HTTPException(
@@ -153,7 +146,7 @@ def register(req: SignUpRequest, request: Request, response: Response):
         now = time.monotonic()
         if len(_signups) > 5000:
             _signups.clear()
-        hits = _signups[_client_address(request)]
+        hits = _signups[client_address(request)]
         while hits and now - hits[0] > 3600:
             hits.popleft()
         if len(hits) >= SIGNUPS_PER_HOUR:
@@ -166,7 +159,7 @@ def register(req: SignUpRequest, request: Request, response: Response):
             detail="An account with this university ID already exists. Sign in instead, or ask the administrator to reset its password.",
         )
     if SIGNUPS_PER_HOUR > 0:
-        _signups[_client_address(request)].append(time.monotonic())
+        _signups[client_address(request)].append(time.monotonic())
     # Imported here: it loads the scheduling module.
     from .samples import ensure_sample_record
 
