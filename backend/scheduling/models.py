@@ -33,7 +33,7 @@ def parse_exam_datetime(exam_str: str) -> Optional[datetime]:
 
 
 def to_minutes(hhmm: str) -> int:
-    """"HH:MM" as minutes since midnight, for numeric comparison."""
+    """Minutes since midnight of an "HH:MM" time, for numeric comparison."""
     hours, minutes = map(int, hhmm.split(":"))
     return hours * 60 + minutes
 

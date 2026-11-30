@@ -5,6 +5,7 @@ import pytest
 from openpyxl import load_workbook
 
 from backend.scheduling import offerings, service
+from backend.scheduling.offerings import excel
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -145,12 +146,12 @@ def test_wrong_files_are_refused(sign_in):
 
 def test_excel_times_and_days_in_other_forms():
     from datetime import time
-    assert offerings._time(time(8, 0)) == "08:00"
-    assert offerings._time(0.5) == "12:00"
-    assert offerings._time("1:30 PM") == "13:30"
-    assert offerings._days("الثلاثاء والأحد") == ["الأحد", "الثلاثاء"]
-    assert offerings._days("Mon, Wed") == ["الاثنين", "الأربعاء"]
-    assert offerings._exam("5-1-2027 8:00 am") == "05-01-2027 08:00 AM"
+    assert excel._time(time(8, 0)) == "08:00"
+    assert excel._time(0.5) == "12:00"
+    assert excel._time("1:30 PM") == "13:30"
+    assert excel._days("الثلاثاء والأحد") == ["الأحد", "الثلاثاء"]
+    assert excel._days("Mon, Wed") == ["الاثنين", "الأربعاء"]
+    assert excel._exam("5-1-2027 8:00 am") == "05-01-2027 08:00 AM"
 
 
 def test_the_project_keeps_a_file_for_the_built_in_data():

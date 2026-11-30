@@ -1,16 +1,17 @@
 """FastAPI routes for the study-schedule page (frontend/schedule-page)."""
 import io
 import logging
-from urllib.parse import quote
 from typing import Dict, List, Optional
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from backend.accounts import store
-from backend.accounts.deps import current_user
+from backend.accounts.deps import current_user, require_admin
 
-from . import service
+from . import offerings, service
 
 logger = logging.getLogger("gp2-scheduler")
 router = APIRouter(prefix="/api/schedule", tags=["schedule"])
@@ -81,13 +82,6 @@ def transcript(file: UploadFile = File(...), user: dict = Depends(current_user))
 # The admin downloads the courses, sections, times, CRNs and seats as an Excel
 # file, edits it and uploads it back; the schedule page uses it at once.
 
-
-from fastapi.responses import Response  # noqa: E402
-
-from backend.accounts.deps import require_admin  # noqa: E402
-
-from . import offerings  # noqa: E402
-
 admin_router = APIRouter(prefix="/api/admin/courses", tags=["admin"])
 MAX_EXCEL_BYTES = 5 * 1024 * 1024
 XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -104,11 +98,11 @@ def _summary() -> dict:
     sections = []
     for c in data:
         for s in c["sections"]:
-            closed = s.get("capacity") is not None and (s.get("enrolled") or 0) >= s["capacity"]
             sections.append({
                 "code": c["code"], "name": c["name"], "credits": c["credits"],
                 "section": s["id"], "crn": s["crn"], "instructor": s.get("instructor") or "",
-                "capacity": s.get("capacity"), "enrolled": s.get("enrolled") or 0, "closed": closed,
+                "capacity": s.get("capacity"), "enrolled": s.get("enrolled") or 0,
+                "closed": offerings.is_closed(s),
                 "meetings": s["meetings"],
             })
     return {
