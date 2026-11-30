@@ -6,7 +6,6 @@
 :root {
   /* Brand */
   --primary: #16d076;
-  --primary-light: #3ae395;
   --primary-10: rgba(22, 208, 118, 0.1);
   --primary-20: rgba(22, 208, 118, 0.2);
   --primary-25: rgba(22, 208, 118, 0.25);
@@ -22,7 +21,6 @@
   /* Surfaces */
   --bg: #0c0f10;
   --surface-dim-70: rgba(12, 15, 16, 0.7);
-  --card: #15191a;
   --card-90: rgba(21, 25, 26, 0.9);
   --card-80: rgba(21, 25, 26, 0.8);
   --card-60: rgba(21, 25, 26, 0.6);
@@ -659,7 +657,6 @@ a.user__avatar:focus-visible,
 :root[data-theme="light"] {
   /* --primary is used as text/icon/outline AND as fill; fills are restored below */
   --primary: #07613A;
-  --primary-light: #0A6E42;
   --primary-10: rgba(14, 143, 81, 0.1);
   --primary-20: rgba(14, 143, 81, 0.2);
   --primary-25: rgba(14, 143, 81, 0.25);
@@ -673,7 +670,6 @@ a.user__avatar:focus-visible,
 
   --bg: #f2f5f3;
   --surface-dim-70: rgba(242, 245, 243, 0.85);
-  --card: #ffffff;
   --card-90: rgba(255, 255, 255, 0.95);
   --card-80: rgba(255, 255, 255, 0.85);
   --card-60: rgba(255, 255, 255, 0.7);

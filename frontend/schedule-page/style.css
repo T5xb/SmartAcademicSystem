@@ -46,7 +46,6 @@
   --amber-200: #fde68a;
   --amber-300: #fcd34d;
   --amber-400: #fbbf24;
-  --amber-500: #f59e0b;
   --danger: #f87171;
 
   /* Misc */
@@ -2253,44 +2252,6 @@ body.modal-open {
   color: var(--danger);
 }
 
-/* Sample row */
-.sample-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background-color: rgba(17, 20, 21, 0.6);
-  border: 1px solid var(--border);
-  font-size: 12px;
-}
-
-.sample-row__label {
-  color: var(--text-400);
-}
-
-.sample-row__file {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-weight: 600;
-  color: var(--white);
-}
-
-.sample-row__btn {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--primary-light);
-  transition: color var(--transition);
-}
-
-.sample-row__btn:hover {
-  color: var(--white);
-}
-
 .secure-note {
   display: flex;
   align-items: center;
@@ -2455,7 +2416,6 @@ a.user__avatar:focus-visible {
 /* Time slider keeps its left-to-right scale so the fill matches the handles */
 .range,
 .range__labels,
-.time-badge,
 #time-badge {
   direction: ltr;
 }
@@ -2514,7 +2474,6 @@ html[dir="rtl"] .timetable__head .is-time {
   --amber-200: #7a4b00;
   --amber-300: #8a5600;
   --amber-400: #9a6100;
-  --amber-500: #b45309;
   --danger: #b42318;
 }
 
@@ -2606,8 +2565,7 @@ html[dir="rtl"] .timetable__head .is-time {
 }
 
 [data-theme="light"] .summary,
-[data-theme="light"] .dropzone,
-[data-theme="light"] .sample-row {
+[data-theme="light"] .dropzone {
   background-color: rgba(255, 255, 255, 0.75);
 }
 

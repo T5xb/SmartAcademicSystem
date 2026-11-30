@@ -2,7 +2,7 @@
 
 import os
 import re
-from typing import Any, List, Optional
+from typing import List, Optional
 
 from llama_index.core import QueryBundle
 from llama_index.core.postprocessor.types import BaseNodePostprocessor
@@ -101,7 +101,7 @@ CITATION_REFINE_PROMPT = """أنت تُكمل إجابة عربية عن سؤا�
 
 
 class NodeCitationProcessor(BaseNodePostprocessor):
-   
+    """Gives each chunk the id the model cites it by, and its article number if it has one."""
 
     def _postprocess_nodes(
         self,
@@ -117,47 +117,27 @@ class NodeCitationProcessor(BaseNodePostprocessor):
         return nodes
 
 
-class CitationSynthesizer(CompactAndRefine):
-    
-
-    def __init__(self, **kwargs: Any) -> None:
-        text_qa_template = kwargs.pop("text_qa_template", None)
-        if text_qa_template is None:
-            text_qa_template = PromptTemplate(template=CITATION_QA_PROMPT)
-        refine_template = kwargs.pop("refine_template", None)
-        if refine_template is None:
-            refine_template = PromptTemplate(template=CITATION_REFINE_PROMPT)
-        super().__init__(
-            text_qa_template=text_qa_template,
-            refine_template=refine_template,
-            **kwargs,
-        )
-
-
 def enable_citation(query_engine_tool: QueryEngineTool) -> QueryEngineTool:
-    
+    """Make the tool answer with the prompts above, citing the chunks it used."""
     query_engine = query_engine_tool.query_engine
     if not isinstance(query_engine, RetrieverQueryEngine):
         raise ValueError(
             "Citation feature requires a RetrieverQueryEngine. Your tool's query engine is a "
             f"{type(query_engine)}."
         )
-    
-    query_engine._response_synthesizer = CitationSynthesizer()
+    query_engine._response_synthesizer = CompactAndRefine(
+        text_qa_template=PromptTemplate(CITATION_QA_PROMPT),
+        refine_template=PromptTemplate(CITATION_REFINE_PROMPT),
+    )
     query_engine._node_postprocessors += [NodeCitationProcessor()]
-    query_engine_tool._query_engine = query_engine
-
-   
-    query_engine_tool.metadata.description += "\nThe output will include citations with the format [citation:id] for each chunk of information in the knowledge base."
     return query_engine_tool
-
 
 
 CITATION_TAG_RE = re.compile(r"[\[(]citation:\s*([^\])]*?)\s*[\])]")
 
 
 def format_citations(answer: str, source_nodes: List[NodeWithScore]) -> str:
-   
+    """Number the [citation:id] tags (dropping unknown ids) and list their sources."""
     nodes_by_id = {n.node.node_id: n.node for n in source_nodes}
     order: List[str] = []
     numbers: dict[str, int] = {}

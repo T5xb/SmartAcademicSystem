@@ -290,7 +290,7 @@ async function loadInbox(quiet = false) {
 function messageHtml(m) {
   const staff = m.sender_role !== 'student';
   const mine = me && m.sender_id === me.id;
-  const role = T(`advisor.role.${staff ? (m.sender_role === 'admin' ? 'admin' : 'advisor') : 'student'}`);
+  const role = T(`role.${staff ? (m.sender_role === 'admin' ? 'admin' : 'advisor') : 'student'}`);
   return `
     <div class="msg ${staff ? 'msg--staff' : 'msg--student'}">
       <span class="avatar avatar--sm" aria-hidden="true">${esc(Auth.initials(m.sender_name))}</span>
@@ -497,8 +497,8 @@ async function loadStudents() {
 async function loadCourses() {
   try {
     const data = await Auth.api('/api/schedule/courses');
-    (data.courses || data || []).forEach((c) => {
-      courseInfo[c.code] = { name: c.name || c.title || '', credits: c.credits };
+    (data.courses || []).forEach((c) => {
+      courseInfo[c.code] = { name: c.name || '', credits: c.credits };
     });
   } catch {
     /* Titles are optional; codes alone still show */
@@ -532,7 +532,7 @@ function courseSection(title, codes) {
 const fact = (label, value, auto) => {
   const blank = value == null || value === '';
   return `<div class="fact"><dt>${esc(T(label))}</dt>
-    <dd class="${blank ? 'is-blank' : ''}"${auto && !blank ? ' dir="auto"' : ''}>${blank ? esc(T('advisor.notProvided')) : esc(value)}</dd></div>`;
+    <dd class="${blank ? 'is-blank' : ''}"${auto && !blank ? ' dir="auto"' : ''}>${blank ? esc(T('common.notProvided')) : esc(value)}</dd></div>`;
 };
 
 function identitySection(user, profile) {
@@ -561,7 +561,7 @@ function standingSection(t) {
   }
   const gpa = fmtGpa(t.gpa);
   const low = typeof t.gpa === 'number' && t.gpa < 2;
-  const hours = t.earned_hours != null ? esc(t.earned_hours) : esc(T('advisor.unknown'));
+  const hours = t.earned_hours != null ? esc(t.earned_hours) : esc(T('common.unknown'));
   const done = (t.completed || []).length;
   const when = fmtDate(t.parsed_at);
   return `

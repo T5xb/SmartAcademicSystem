@@ -60,7 +60,7 @@ def create_workflow() -> DirectQueryWorkflow:
     index = get_index()
     if index is None:
         raise RuntimeError(
-            "Index not found! Please run `uv run generate` to index the data first."
+            "Index not found! Please run `uv run build-index` to index the data first."
         )
     # Create a query tool with citations enabled
     query_tool = enable_citation(get_query_engine_tool(index=index))

@@ -48,7 +48,6 @@ _DAY_ALIASES = {
 EARLIEST = 8 * 60
 LATEST = 24 * 60
 
-NO_EXAM = "بدون اختبار"
 UNKNOWN = "غير محدد"
 
 # (key, Arabic header, other accepted headers)
@@ -468,7 +467,7 @@ def parse_excel(data: bytes) -> Tuple[List[dict], List[dict]]:
             if credits is None and not credits_bad:
                 problem(row_number, "credits", "missing")
             course = {"code": code, "name": name, "credits": credits or 0, "prerequisites": [],
-                      "final_exam": exam or UNKNOWN, "sections": [], "_row": row_number}
+                      "final_exam": exam or UNKNOWN, "sections": []}
             courses[code] = course
             prereq_text = _text(cell.get("prerequisites"))
             for p in [p.strip() for p in re.split(r"[,،;\n]+", prereq_text) if p.strip()]:
@@ -567,12 +566,8 @@ def parse_excel(data: bytes) -> Tuple[List[dict], List[dict]]:
 
     if not courses and not problems:
         raise OfferingsError("empty")
-    offerings = []
-    for course in courses.values():
-        course.pop("_row", None)
-        offerings.append(course)
     problems.sort(key=lambda p: p["row"])
-    return offerings, problems
+    return list(courses.values()), problems
 
 
 def _overlaps(a: dict, b: dict) -> bool:
@@ -597,7 +592,7 @@ def load_saved() -> Optional[dict]:
 
 
 def save(courses: List[dict], updated_by: str, file: Optional[bytes] = None,
-         file_name: str = "") -> dict:
+         file_name: str = "") -> None:
     """
     Saves the courses the site uses and, with them, the Excel file exactly as
     it was uploaded, so everyone who downloads it gets that same file.
@@ -608,7 +603,6 @@ def save(courses: List[dict], updated_by: str, file: Optional[bytes] = None,
     saved = {"courses": courses, "updated_at": now_iso(), "updated_by": updated_by}
     store.set_meta(META_KEY, json.dumps(saved, ensure_ascii=False))
     save_file(file if file is not None else to_excel(courses), file_name)
-    return saved
 
 
 def save_file(data: bytes, file_name: str = "") -> None:

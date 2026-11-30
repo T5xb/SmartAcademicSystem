@@ -20,7 +20,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .api import student_detail
 from .db import get_engine
-from .deps import require_advisor, require_roles
+from .deps import require_advisor, require_student
 from .store import _retry, _row, _rows
 
 STATUSES = ("new", "in_progress", "closed")
@@ -31,7 +31,6 @@ MAX_BODY = 2000
 RECENT_PER_STATUS = 10       # tickets per column on the advisors' dashboard
 
 router = APIRouter(prefix="/api")
-require_student = require_roles("student")
 
 
 # ------------------------------------------------------------------ models

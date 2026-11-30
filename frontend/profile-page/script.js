@@ -240,7 +240,7 @@ async function loadCourses() {
   try {
     const data = await Auth.api('/api/schedule/courses');
     (data.courses || []).forEach((c) => {
-      courseInfo[c.code] = { name: c.name || c.title || '', credits: c.credits };
+      courseInfo[c.code] = { name: c.name || '', credits: c.credits };
     });
   } catch {
     /* Titles are optional; codes alone still show */
@@ -333,5 +333,5 @@ $('.user__name').textContent = t('common.loading');
 Auth.requireRole('student').then((user) => {
   Tickets.mount(user);
   Auth.fillUser(user);
-  init(user);
+  init();
 });

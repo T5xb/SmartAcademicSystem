@@ -364,16 +364,6 @@ body {
   color: var(--emerald-80);
 }
 
-.field__link {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--emerald);
-}
-
-.field__link:hover {
-  text-decoration: underline;
-}
-
 .field__control {
   position: relative;
 }

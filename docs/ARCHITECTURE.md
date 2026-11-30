@@ -49,7 +49,7 @@ Files: [backend/settings.py](../backend/settings.py) (models) →
 [backend/chatbot/clarify.py](../backend/chatbot/clarify.py) (unclear questions, §4.6) →
 [backend/chatbot/chat_workflow.py](../backend/chatbot/chat_workflow.py) (orchestration).
 
-## 3. Indexing pipeline (run once, `generate`)
+## 3. Indexing pipeline (`build-index`)
 
 [backend/chatbot/build_index.py](../backend/chatbot/build_index.py) loads `knowledge_base/`, chunks it, embeds it and
 writes to Supabase. Three loaders, because Arabic documents break the
@@ -58,7 +58,7 @@ defaults:
 | Input | Problem | Solution |
 | --- | --- | --- |
 | Text PDFs | LlamaIndex's default pypdf reader scrambles RTL word order | PyMuPDF instead ([backend/document_loaders/pdf_loader.py](../backend/document_loaders/pdf_loader.py)) |
-| Scanned PDF (35 pages) | No text layer at all — `get_text()` returned 0 chars | EasyOCR (ar+en) via [scripts/ocr_pdf.py](../scripts/ocr_pdf.py), run manually once |
+| Scanned PDF (35 pages) | No text layer at all — `get_text()` returned 0 chars | EasyOCR (ar+en) via [scripts/ocr_pdf.py](../scripts/ocr_pdf.py), run from the admin page or by hand |
 | `.docx` | none | `SimpleDirectoryReader` |
 
 Both PDF and OCR loaders emit **one Document per page**, so `page_label`
@@ -77,7 +77,7 @@ definitions), which confused the model even when the right fact was
 present. Overlap prevents an article being cut mid-sentence.
 
 **FAQ files** are first split into one document per question and its
-answer (`_split_faq` in generate.py). Split by size, a one-line answer
+answer (`_split_faq` in build_index.py). Split by size, a one-line answer
 ended up at the tail of an unrelated chunk and ranked ninth — outside the
 top 8 (found by the RAGAS tests, §5). Built into table
 `data_academic_advising_v3`, which `backend/.env` uses since the final RAGAS
@@ -99,7 +99,8 @@ offline, and query embedding is fast enough on CPU. **Cost of this
 choice:** embeddings run per *query* too, not only at index time, so a
 deployed instance needs a reachable Ollama — the system is not purely
 serverless. To go fully hosted: `EMBEDDING_PROVIDER=openai`,
-`EMBED_DIM=1536`, then re-run `generate` (vectors must be rebuilt;
+`EMBED_DIM=1536`, install `llama-index-embeddings-openai` (not in the
+project's dependencies), then re-run `build-index` (vectors must be rebuilt;
 pgvector fixes column width at creation).
 
 ### 4.2 LLM: Qwen3.8 27B, hosted, provider-agnostic
@@ -231,7 +232,7 @@ profile, `{id}/messages`, `{id}/close`, `{id}/reopen`).
 Groq's free tier enforces an output-tokens-per-minute budget against each
 request's *expected* output. With `max_tokens` unset, that expectation is
 the model's full 16384-token limit, which alone exceeds the budget and
-returns 429 **before generating any text**. Hence `max_tokens=512`
+returns 429 **before generating any text**. Hence `max_tokens=900`
 (a grounded answer runs ~300) and `max_retries=3`.
 
 `context_window` is the model's real limit (131042, read from Groq's live
@@ -275,15 +276,13 @@ different model from Qwen.
 | Runs 7–9 (after those fixes) | 4/4, 7/7 and 40/40: **all 50 pass**. RAG means: faithfulness 1.00, answer relevancy 0.84, context precision 0.81, context recall 1.00, answer correctness 0.95 |
 | Run 10 (2026-11-28, 54 cases: TC-51…54 added for advisor groups, sign-up, course Excel file, tickets to own advisor) | **54/54 pass** after TC-33/TC-35 were changed to read the current course data (more sections had been added). RAG means: faithfulness 1.00, answer relevancy 0.84, context precision 0.81, context recall 1.00, answer correctness 0.94 |
 
-The 132 pytest unit tests also pass. The defects found and their fixes are
+The pytest unit tests also pass. The defects found and their fixes are
 listed in the report's Chapter 6. Response time (2026-11-28, project laptop):
 chatbot answer 2.9 s average / 8.1 s slowest over the nine golden questions,
 quick answers under 0.1 s, five-course schedule 0.04 s. Concurrency is unmeasured.
 
 ## 6. Known gaps
 
-- Advising tickets are not connected to accounts yet: the advisor page shows
-  students and their profiles, not tickets.
 - No conversational memory — each question is answered independently.
 - **RAGAS evaluation is expensive on the free tier.** A full run needs
   about 160K judge tokens (about 15 judge calls per golden question),
@@ -294,7 +293,7 @@ quick answers under 0.1 s, five-course schedule 0.04 s. Concurrency is unmeasure
   URL changes every restart and dies when the machine sleeps. Real student
   access needs proper hosting (and then an answer for the local-Ollama
   embedding dependency in §4.1).
-- `data_academic_advising` has no row-level security. Fine while only the
+- The index table (`data_<PGVECTOR_TABLE>`) has no row-level security. Fine while only the
   server connects, but must be addressed before any public deployment.
 
 ## 7. Study-schedule generator (CSP)
@@ -305,7 +304,7 @@ runs both the chatbot and the scheduler:
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/schedule/courses` | the CS study plan (`course_data.py`) as JSON |
+| `GET /api/schedule/courses` | the offered courses as JSON: the admin's Excel file, or the built-in plan until one is uploaded |
 | `POST /api/schedule/generate` | validates the selection, runs the CSP, returns schedules best-first |
 | `POST /api/schedule/transcript` | parses a transcript PDF (pdfplumber), maps its codes to plan codes, suggests next-term courses |
 
@@ -319,8 +318,9 @@ transcript import, prerequisites. Schedules are ranked by
 `evaluate_schedule` (free days, idle gaps, morning preference, instructor
 preference).
 
-The transcript is parsed in memory and never stored. Section times and
-instructors in `course_data.py` are still placeholders until the real
-offered-sections timetable is available.
+The transcript PDF is read in memory and not kept; what is read from it
+(courses, GPA, hours) is saved in the student's profile, which their advisor
+sees. Section times and instructors in `course_data.py` are placeholders,
+used until the admin uploads the real offered sections.
 
 Tests: `.venv/Scripts/python.exe -m pytest tests/test_csp_scheduler.py tests/test_schedule_service.py`.

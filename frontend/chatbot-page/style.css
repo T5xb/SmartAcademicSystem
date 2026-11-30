@@ -7,8 +7,6 @@
   /* Brand */
   --primary: #16d076;
   --primary-light: #22e584;
-  --primary-05: rgba(22, 208, 118, 0.05);
-  --primary-10: rgba(22, 208, 118, 0.1);
   --primary-15: rgba(22, 208, 118, 0.15);
   --primary-20: rgba(22, 208, 118, 0.2);
   --primary-25: rgba(22, 208, 118, 0.25);
@@ -19,7 +17,6 @@
   /* Surfaces */
   --bg: #0c0f10;
   --surface: #111415;
-  --surface-low: #15191a;
   --surface-2: #191c1d;
   --surface-3: #1e2021;
   --surface-4: #282a2b;
@@ -39,7 +36,6 @@
   --text-400: #94a3b8;
   --text-variant: #bbcbbb;
   --muted: #859587;
-  --faint: #3c4a3f;
   --on-primary: #0c0f10;
 
   /* Status */
@@ -1425,7 +1421,7 @@ body.sidebar-collapsed .strip__open {
 
 .modal__header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
@@ -1434,10 +1430,6 @@ body.sidebar-collapsed .strip__open {
   font-size: 16px;
   font-weight: 700;
   color: var(--white);
-}
-
-.modal__header {
-  align-items: center;
 }
 
 /* Empty for now — future settings go here */
@@ -1579,8 +1571,6 @@ body.sidebar-collapsed .strip__open {
   /* Brand (text/icon/outline value; fills are restored below) */
   --primary: #07613A;
   --primary-light: #0A6E42;
-  --primary-05: rgba(14, 143, 81, 0.05);
-  --primary-10: rgba(14, 143, 81, 0.1);
   --primary-15: rgba(14, 143, 81, 0.15);
   --primary-20: rgba(14, 143, 81, 0.2);
   --primary-25: rgba(14, 143, 81, 0.25);
@@ -1591,7 +1581,6 @@ body.sidebar-collapsed .strip__open {
   /* Surfaces */
   --bg: #f2f5f3;
   --surface: #ffffff;
-  --surface-low: #ffffff;
   --surface-2: #eef2ef;
   --surface-3: #e5ebe7;
   --surface-4: #dce4df;
@@ -1611,7 +1600,6 @@ body.sidebar-collapsed .strip__open {
   --text-400: #55655d;
   --text-variant: #3a4a42;
   --muted: #5C6B64;
-  --faint: #9aa8a1;
   --on-primary: #06140d;
 
   /* Status */

@@ -255,7 +255,6 @@ def _start_public_tunnel(port: int) -> str | None:
 
 if __name__ == "__main__":
     import sys
-    import threading
     import webbrowser
 
     import uvicorn

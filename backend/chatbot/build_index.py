@@ -10,7 +10,7 @@ logger = logging.getLogger()
 
 
 def _load_documents(data_dir: str) -> list:
-    
+    """Every source file as text, with the Arabic letters normalized."""
     from llama_index.core import Document
     from llama_index.core.readers import SimpleDirectoryReader
 

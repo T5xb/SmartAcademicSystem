@@ -20,8 +20,6 @@ const ROW_HEIGHT = 96;               // px per hour (matches --row-height)
 // The CSP scheduler runs in main.py (backend/scheduling) — same server as the chatbot.
 const apiFetch = Auth.api;
 
-// The planner opens with no courses chosen; the student picks them.
-const DEFAULT_SELECTED = [];
 const MAX_UPLOAD_SIZE = 15 * 1024 * 1024;
 
 /* ----------------------------------------------------------
@@ -81,15 +79,9 @@ const isClosed = (section) => section.capacity != null && section.enrolled >= se
 // Validation messages from the server use **bold** markers.
 const plainText = (text) => String(text).replace(/\*\*/g, '');
 
-/* The scheduling service words its messages in Arabic. In English mode the
-   known ones are mapped back here (names inside them are data and stay). */
+/* The transcript reader words its warnings in Arabic (transcript_parser.py).
+   In English mode they are mapped back here (the row itself is data and stays). */
 const SERVER_MESSAGES = [
-  [/^لا يمكنك تسجيل \[ (.+?) \] لأنك لم تجتز متطلبه السابق \[ (.+?) \]$/s, 'schedule.srv.prereq', ['a', 'b']],
-  [/^⚠️ إجمالي الساعات المختارة \((\d+) ساعة\) يتجاوز الحد الأقصى المسموح \((\d+) ساعة\)\. الرجاء إزالة بعض المقررات\.$/s, 'schedule.srv.credits', ['total', 'max']],
-  [/^⚠️ اخترت (\d+) مقررات من مجموعة الاختياريات \((.+)\)، والمسموح به حسب الخطة هو (\d+) فقط\. الرجاء إزالة البعض\.$/s, 'schedule.srv.electives', ['n', 'names', 'max']],
-  [/^لا توجد أي شعبة متاحة ضمن القيود المحددة \(الأيام\/الوقت\/السعة\/الشعبة المثبتة\) للمقرر التالي: (.+)\.$/s, 'schedule.srv.noSection', ['names']],
-  [/^تعذّر إيجاد جدول خالٍ من التعارض\. أعمق نقطة وصل إليها البحث كانت عند إسناد مقرر «(.+?)» .*$/s, 'schedule.srv.deepest', ['name']],
-  [/^تعذّر إيجاد جدول خالٍ من التعارض\.$/, 'schedule.srv.noSchedule', []],
   [/^تعذّر تحليل صف: (.+)$/s, 'schedule.srv.parseRow', ['row']],
   [/^لم يتم العثور على أي مقررات في الملف .*$/s, 'schedule.srv.noCourses', []],
 ];
@@ -132,7 +124,7 @@ const ICONS = {
    State
    ---------------------------------------------------------- */
 const state = {
-  selected: new Set(DEFAULT_SELECTED),
+  selected: new Set(),   // opens with no courses chosen; the student picks them
   listFilter: 'all',     // 'all' | 'selected'
   search: '',
   daysOff: 0,
@@ -231,12 +223,8 @@ async function generateSchedules() {
   if (seq !== requestSeq) return; // a newer request replaced this one
   state.loading = false;
 
+  // With no schedule, the server always says why; one card per problem.
   state.problems = data.problems || [];
-  if (data.errors && data.errors.length) {
-    const errors = data.errors;
-    state.emptyReason = () => errors.map(serverText).join('\n');
-    return;
-  }
 
   const schedules = data.schedules.map((s) =>
     buildSchedule(
@@ -252,10 +240,6 @@ async function generateSchedules() {
 
   state.schedules = schedules;
   state.truncated = data.truncated;
-  if (!schedules.length) {
-    const reason = data.failure_reason;
-    state.emptyReason = () => (reason ? serverText(reason) : tr('schedule.noFit'));
-  }
 }
 
 const currentSchedule = () => state.schedules[state.index] || null;
@@ -968,7 +952,7 @@ function setTimeRange(from, to, changed) {
 }
 
 function resetAll() {
-  state.selected = new Set(DEFAULT_SELECTED);
+  state.selected = new Set();
   state.listFilter = 'all';
   state.search = '';
   state.daysOff = 0;

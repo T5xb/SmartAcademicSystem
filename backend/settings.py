@@ -97,7 +97,7 @@ def _build_embed_model():
     computed per *query* as well as at index time, so the local option
     means a deployed instance still needs a reachable Ollama.
 
-    Switching to hosted requires re-running `generate` and matching
+    Switching to hosted requires re-running `build-index` and matching
     EMBED_DIM to the new model's vector width.
     """
     provider = (os.getenv("EMBEDDING_PROVIDER") or "ollama").strip().lower()

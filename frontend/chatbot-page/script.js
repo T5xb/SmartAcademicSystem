@@ -88,8 +88,7 @@ const linkifyEmails = (html) =>
   html.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, (email) => `<a href="mailto:${email}">${email}</a>`);
 
 /* Turns [label](url) in already-escaped text into a link. The server uses it
-   to hand over a file (study plan, calendar) or a page (/app/..., e.g. a
-   future ticket page): those paths are served by the API server, so they
+   to hand over a file (study plan, calendar) or a page (/app/...): those paths are served by the API server, so they
    are resolved against API_URL. */
 const linkifyFileLinks = (html) =>
   html.replace(/\[([^\]\n]+)\]\((https:\/\/[^\s)]+|\/(?:data|app)\/[^\s)]+)\)/g, (_, label, url) => {
@@ -168,7 +167,7 @@ async function askServer(question, history, signal) {
       kind: res.status === 422 ? 'invalid' : 'http', status: res.status, detail,
     });
   }
-  // `ticket` is a draft for the advising ticket page (not built yet)
+  // `ticket` is a draft that pre-fills the advising ticket form
   return { text: data.response, ticket: data.ticket || null };
 }
 
@@ -435,7 +434,7 @@ function renderBotActions(msg) {
     <div class="msg-actions">
       <div class="msg-actions__group">
         <button type="button" class="action-btn" data-action="copy" data-id="${msg.id}" title="${escapeHtml(t('chat.copyTitle'))}">${ICONS.copy}${escapeHtml(t('chat.copy'))}</button>
-        ${msg.ticket && typeof Tickets !== 'undefined'
+        ${msg.ticket
           ? `<button type="button" class="action-btn action-btn--ticket" data-action="ticket" data-id="${msg.id}" title="${escapeHtml(t('chat.ticketTitle'))}">${escapeHtml(t('chat.ticket'))}</button>`
           : ''}
       </div>

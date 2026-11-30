@@ -5,7 +5,6 @@
 :root {
   --primary: #16d076;
   --primary-light: #3ae395;
-  --primary-10: rgba(22, 208, 118, 0.1);
   --primary-20: rgba(22, 208, 118, 0.2);
   --primary-25: rgba(22, 208, 118, 0.25);
   --primary-30: rgba(22, 208, 118, 0.3);
@@ -26,7 +25,6 @@
   --gray-200: #e5e7eb;
   --gray-300: #d1d5db;
   --gray-400: #9ca3af;
-  --gray-600: #4b5563;
   --danger: #f87171;
   --danger-10: rgba(248, 113, 113, 0.1);
   --danger-30: rgba(248, 113, 113, 0.3);
@@ -127,7 +125,6 @@ body {
 .status { font-size: 13px; color: var(--gray-400); }
 .status:empty { display: none; }
 .status--error { color: var(--danger); }
-.status--ok { color: var(--primary); }
 .status--inline { margin-inline-start: 4px; }
 
 .section { padding: 24px 0; border-top: 1px solid var(--border-60); }
@@ -280,7 +277,6 @@ select.input option { background-color: var(--card); }
 :root[data-theme="light"] {
   --primary: #07613A;
   --primary-light: #0A6E42;
-  --primary-10: rgba(14, 143, 81, 0.1);
   --primary-20: rgba(14, 143, 81, 0.2);
   --primary-25: rgba(14, 143, 81, 0.25);
   --primary-30: rgba(14, 143, 81, 0.3);
@@ -301,7 +297,6 @@ select.input option { background-color: var(--card); }
   --gray-200: #1E2B24;
   --gray-300: #3A4A42;
   --gray-400: #55655D;
-  --gray-600: #5C6B64;
   --danger: #B42318;
   --danger-10: rgba(220, 38, 38, 0.1);
   --danger-30: rgba(220, 38, 38, 0.3);

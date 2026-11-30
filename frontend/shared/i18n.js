@@ -43,7 +43,6 @@ const I18n = (() => {
 
   /* ---------- theme (dark by default, light on request) ---------- */
   const THEME_KEY = 'sas_theme';
-  const themeListeners = [];
 
   function storedTheme() {
     try {
@@ -72,13 +71,6 @@ const I18n = (() => {
     }
     setThemeDocument();
     renderThemeButton();
-    for (const fn of themeListeners) {
-      try { fn(theme); } catch (err) { console.error(err); }
-    }
-  }
-
-  function onThemeChange(fn) {
-    themeListeners.push(fn);
   }
 
   const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
@@ -250,12 +242,9 @@ const I18n = (() => {
       'common.signOut': 'Sign out',
       'common.loading': 'Loading',
       'common.retry': 'Try again',
-      'common.back': 'Back',
       'common.close': 'Close',
       'common.brand': 'Rushd',
       'common.cancel': 'Cancel',
-      'common.save': 'Save',
-      'common.search': 'Search',
       'common.notProvided': 'Not provided',
       'common.unknown': 'Unknown',
       'common.serverDown': "Couldn't reach the Rushd server at {url}. Make sure the server is running (Start-API.bat).",
@@ -283,12 +272,9 @@ const I18n = (() => {
       'common.signOut': 'تسجيل الخروج',
       'common.loading': 'جارٍ التحميل',
       'common.retry': 'حاول مرة أخرى',
-      'common.back': 'رجوع',
       'common.close': 'إغلاق',
       'common.cancel': 'إلغاء',
       'common.brand': 'رُشد',
-      'common.save': 'حفظ',
-      'common.search': 'بحث',
       'common.notProvided': 'غير مُدخل',
       'common.unknown': 'غير معروف',
       'common.serverDown': 'تعذّر الوصول إلى خادم رُشد على {url}. تأكد أن الخادم يعمل (Start-API.bat).',
@@ -364,6 +350,6 @@ const I18n = (() => {
     get lang() { return lang; },
     get dir() { return lang === 'ar' ? 'rtl' : 'ltr'; },
     get theme() { return theme; },
-    add, t, set, onChange, apply, date, time, dateTime, relative, server, setTheme, onThemeChange,
+    add, t, onChange, date, time, dateTime, relative, server,
   };
 })();

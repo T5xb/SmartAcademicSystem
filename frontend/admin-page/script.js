@@ -372,8 +372,7 @@ function tickElapsed() {
 
 async function pollIndex() {
   try {
-    const res = await Auth.api('/api/admin/index');
-    setIndex(res.index || res);
+    setIndex(await Auth.api('/api/admin/index'));
   } catch {
     /* Keep polling; a blip shouldn't stop the status bar */
   }
@@ -525,7 +524,7 @@ function onFileListClick(e) {
   const file = state.files.find((f) => f.path === path);
   if (!file) return;
   if (btn.dataset.act === 'view') openPreview(file);
-  if (btn.dataset.act === 'replace') openReplace(file, btn);
+  if (btn.dataset.act === 'replace') openReplace(file);
   if (btn.dataset.act === 'remove') confirmRemove(file);
   if (btn.dataset.act === 'ocr') confirmOcr(file);
 }
@@ -868,8 +867,8 @@ function confirmOcr(file) {
 /* ==========================================================
    Accounts
    ========================================================== */
-const roleLabel = (role) => (['student', 'advisor', 'admin'].includes(role) ? t(`role.${role}`) : role);
 const ROLES = ['student', 'advisor', 'admin'];
+const roleLabel = (role) => (ROLES.includes(role) ? t(`role.${role}`) : role);
 
 /* Your own role is shown, not editable (the server refuses it too). */
 function roleCell(u, me) {
@@ -1063,7 +1062,7 @@ async function toggleUser(user, btn) {
     await Auth.api(`/api/admin/users/${encodeURIComponent(user.id)}`, { method: 'PATCH', body: { active: !user.active } });
     toast(t(user.active ? 'admin.disabledToast' : 'admin.enabledToast', { name: iso(user.name) }));
     if (user.active && user.role === 'advisor' && user.student_count) {
-      toast(t('admin.studentsReleased', { n: user.student_count }), 'warn');
+      toast(t('admin.studentsReleased', { n: user.student_count }));
     }
     await loadUsers();
   } catch (err) {

@@ -91,10 +91,7 @@ class StudentCSPScheduler:
             if len(days) > self.max_days:
                 return False
         for assigned_code, assigned_section in assignments.items():
-            assigned_course = next((c for c in self.target_courses if c.code == assigned_code), None)
-            if assigned_course is None:
-                continue  # لا يفترض حدوثه؛ نتجاوزه بدل انهيار البرنامج بالكامل
-            if self._exam_clash(current_course, assigned_course):
+            if self._exam_clash(current_course, self._course_by_code(assigned_code)):
                 return False
             if self._is_conflict(section, assigned_section):
                 return False

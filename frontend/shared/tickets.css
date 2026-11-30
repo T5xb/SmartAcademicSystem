@@ -23,7 +23,6 @@
   --tk-warn-10: rgba(251, 191, 36, 0.1);
   --tk-warn-30: rgba(251, 191, 36, 0.3);
   --tk-danger: #f87171;
-  --tk-danger-10: rgba(248, 113, 113, 0.1);
   --tk-font: 'Inter', system-ui, sans-serif;
   --tk-mono: 'JetBrains Mono', 'IBM Plex Sans Arabic', ui-monospace, monospace;
 }
@@ -347,7 +346,6 @@ body.tk-raised .tk-dialog.is-tall { height: min(600px, calc(100vh - 220px)); }
   --tk-warn-10: rgba(217, 119, 6, 0.12);
   --tk-warn-30: rgba(217, 119, 6, 0.35);
   --tk-danger: #B42318;
-  --tk-danger-10: rgba(220, 38, 38, 0.1);
 }
 [data-theme="light"] .tk-backdrop { background-color: rgba(16, 32, 25, 0.25); }
 [data-theme="light"] .tk-dialog {

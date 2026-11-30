@@ -20,7 +20,6 @@ const Auth = (() => {
   const tr = (key, vars, fallback) => (typeof I18n !== 'undefined' ? I18n.t(key, vars) : fallback);
   const serverDown = () => tr('common.serverDown', { url: API_URL },
     `Couldn't reach the Rushd server at ${API_URL}. Make sure the server is running (Start-API.bat).`);
-  const SERVER_DOWN = serverDown();
 
   let user = null;
 
@@ -122,7 +121,7 @@ const Auth = (() => {
 
   function fillTerm() {
     document.querySelectorAll('[data-term]').forEach((el) => {
-      el.textContent = `${el.dataset.term}${tr('term.online', { term: termLabel() }, `${termLabel()} Online`)}`;
+      el.textContent = tr('term.online', { term: termLabel() }, `${termLabel()} Online`);
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fillTerm);
@@ -130,7 +129,7 @@ const Auth = (() => {
   if (typeof I18n !== 'undefined') I18n.onChange(fillTerm);
 
   return {
-    API_URL, SERVER_DOWN, api, whoAmI, requireRole, signOut, fillUser, home, initials, firstName, termLabel,
+    API_URL, api, whoAmI, requireRole, signOut, fillUser, home, initials, firstName,
     get user() { return user; },
   };
 })();

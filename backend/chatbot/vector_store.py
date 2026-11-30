@@ -88,7 +88,7 @@ def count_indexed_chunks() -> int:
 
 
 def reset_vector_table() -> None:
-    """Drop the vector table if it exists, so generate.py can start fresh."""
+    """Drop the vector table if it exists, so build_index.py can start fresh."""
     sync_url, _ = sqlalchemy_urls()
     engine = create_engine(sync_url)
     try:

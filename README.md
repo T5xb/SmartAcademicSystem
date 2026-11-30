@@ -100,7 +100,7 @@ copy backend\.env.example backend\.env        # ويندوز
 
 - افتح الصفحات من عنوان الخادم، مو من الملفات على الجهاز: كوكي تسجيل الدخول
   يشتغل بس مع الخادم اللي جات منه الصفحة.
-- الخطوة 5 تبني جدول `data_academic_advising` من الصفر كل مرة. وصفحة مدير
+- الخطوة 5 تبني جدول الفهرس (`data_` وبعدها اسم `PGVECTOR_TABLE`) من الصفر كل مرة. وصفحة مدير
   النظام تقدر تعيد بناءه بعد تغيير الوثائق.
 
 ## 5. إعدادات الـ Environment Variables
@@ -128,6 +128,14 @@ copy backend\.env.example backend\.env        # ويندوز
 | `NEXT_PUBLIC_STARTER_QUESTIONS` | لا | الأسئلة المقترحة في صفحة الشات (قائمة JSON) | شوف `.env.example` |
 | `CHAT_RATE_LIMIT` | لا | عدد الأسئلة بالدقيقة لكل عنوان (0 = بدون حد) | `60` |
 | `LOGIN_ATTEMPTS` | لا | محاولات كلمة المرور الخاطئة المسموحة كل 5 دقايق (0 = بدون حد) | `8` |
+| `ALLOW_SIGNUP` | لا | تسجيل الطلاب الجدد بأنفسهم (`0` يوقفه) | `1` |
+| `SIGNUPS_PER_HOUR` | لا | الحسابات الجديدة المسموحة بالساعة لكل عنوان (0 = بدون حد) | `5` |
+| `DATA_DIR` | لا | مجلد وثائق الشات بوت | `knowledge_base` |
+| `DOCS_BACKUP_DIR` | لا | مكان حفظ الوثائق المستبدلة أو المحذوفة | `output/replaced_docs` |
+| `ACCOUNTS_DB_URL` | لا | قاعدة حسابات ثانية بدل `SUPABASE_DB_URL` (للاختبارات) | — |
+| `LLM_CONTEXT_WINDOW` | لا | حجم سياق النموذج المستضاف | `131042` |
+| `OPENAI_API_KEY` | مع `EMBEDDING_PROVIDER=openai` | مفتاح OpenAI للتضمين | — |
+| `PORT` | لا | منفذ الخادم | `8000` |
 | `CORS_ORIGINS` | لا | المواقع الثانية المسموح لها تكلم الـ API (مفصولة بفواصل) | — |
 | `NGROK_AUTHTOKEN` | لا | للرابط العام | `<your-ngrok-token>` |
 | `NGROK_DOMAIN` | لا | دومين ngrok ثابت مجاني، يخلي الرابط نفسه كل مرة | — |
@@ -205,13 +213,13 @@ uv sync --extra dev
 uv run pytest
 ```
 
-**تقييم RAGAS** – 50 حالة اختبار على النظام الحقيقي وهو شغّال (الفهرس الفعلي
+**تقييم RAGAS** – 54 حالة اختبار على النظام الحقيقي وهو شغّال (الفهرس الفعلي
 وOllama والنموذج المستضاف، مع قاعدة حسابات مؤقتة). إجابات RAG يقيّمها نموذج
 حَكَم، وباقي المهام تتقيّم بـ ExactMatch / StringPresence من RAGAS.
 
 ```bash
 uv sync --extra eval
-.venv/Scripts/python.exe -m evaluation.ragas_suite                  # كل الـ 50 حالة
+.venv/Scripts/python.exe -m evaluation.ragas_suite                  # كل الـ 54 حالة
 .venv/Scripts/python.exe -m evaluation.ragas_suite --only TC-11     # حالات محددة
 ```
 
@@ -264,7 +272,8 @@ uv sync --extra eval
 تغيير مزوّد النموذج (Groq ← OpenRouter أو Together أو vLLM...) يكون بثلاث
 متغيرات (`LLM_API_BASE` و`LLM_API_KEY` و`LLM_MODEL`) بدون تعديل كود. وإذا
 `LLM_PROVIDER` فاضي وما فيه مفتاح، يرجع لـ Ollama المحلي عشان العرض يشتغل.
-وعشان يصير كله مستضاف: حط `EMBEDDING_PROVIDER=openai` و`OPENAI_API_KEY`
+وعشان يصير كله مستضاف: ثبّت مكتبة `llama-index-embeddings-openai` (مو ضمن
+مكتبات المشروع)، وحط `EMBEDDING_PROVIDER=openai` و`OPENAI_API_KEY`
 و`EMBED_DIM=1536`، وبعدها أعد بناء الفهرس.
 
 كلمات المرور تنحفظ مشفّرة بـ scrypt، والجلسة كوكي HttpOnly.
