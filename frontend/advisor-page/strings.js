@@ -92,8 +92,6 @@ I18n.add({
 
     'advisor.cr': '{n} cr',
     'advisor.none': 'None.',
-    'advisor.showAll': 'Show all {n}',
-    'advisor.showFewer': 'Show fewer',
     'advisor.identity': 'Identity',
     'advisor.f.name': 'Name',
     'advisor.f.universityId': 'University ID',
@@ -228,8 +226,6 @@ I18n.add({
 
     'advisor.cr': '{n} س.م',
     'advisor.none': 'لا يوجد.',
-    'advisor.showAll': 'عرض الكل ({n})',
-    'advisor.showFewer': 'عرض أقل',
     'advisor.identity': 'الهوية',
     'advisor.f.name': 'الاسم',
     'advisor.f.universityId': 'الرقم الجامعي',

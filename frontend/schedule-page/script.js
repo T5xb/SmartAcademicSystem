@@ -25,13 +25,7 @@ const MAX_UPLOAD_SIZE = 15 * 1024 * 1024;
 /* ----------------------------------------------------------
    Helpers
    ---------------------------------------------------------- */
-const $ = (selector) => document.querySelector(selector);
-
-const formatTime = (minutes) =>
-  `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-
-const escapeHtml = (text) =>
-  String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const formatTime = UI.formatMinutes;
 
 const tr = (key, vars) => I18n.t(key, vars);
 
@@ -63,9 +57,9 @@ const formatExamDate = (date) => {
 };
 
 const formatExam = (exam) => {
-  if (!exam) return escapeHtml(tr('schedule.noExam'));
+  if (!exam) return esc(tr('schedule.noExam'));
   const times = `${formatTime(exam.start)}${exam.end != null ? ` - ${formatTime(exam.end)}` : ''}`;
-  return `${escapeHtml(formatExamDate(exam.date))} • ${ltr(times)}`;
+  return `${esc(formatExamDate(exam.date))} • ${ltr(times)}`;
 };
 
 const formatFileSize = (bytes) =>
@@ -269,7 +263,7 @@ function renderCourseList() {
 
   if (!list.length) {
     $('#course-list').innerHTML = `<p class="course-list__empty">${
-      query ? escapeHtml(tr('schedule.noMatch', { q: state.search.trim() })) : escapeHtml(tr('schedule.noneSelected'))
+      query ? esc(tr('schedule.noMatch', { q: state.search.trim() })) : esc(tr('schedule.noneSelected'))
     }</p>`;
     return;
   }
@@ -282,16 +276,16 @@ function renderCourseList() {
       c.elective ? tr('schedule.elective') : '',
       done ? tr('schedule.completed') : '',
       !done && missing.length ? tr('schedule.needs', { list: missing.map((p) => p.name).join(tr('schedule.listSep')) }) : '',
-    ].filter(Boolean).map((tag) => ` • ${escapeHtml(tag)}`).join('');
+    ].filter(Boolean).map((tag) => ` • ${esc(tag)}`).join('');
     const prereqTitle = c.prerequisites.length
       ? tr('schedule.prereqs', { list: c.prerequisites.map((p) => `${p.name} (${p.code})`).join(tr('schedule.listSep')) })
       : tr('schedule.noPrereqs');
     return `
-      <label class="course-item${selected ? ' is-selected' : ''}" style="--c: ${escapeHtml(c.color)}${done ? '; opacity: .5' : ''}" title="${escapeHtml(prereqTitle)}">
-        <input type="checkbox" class="course-item__check" data-code="${escapeHtml(c.code)}" ${selected ? 'checked' : ''} ${done ? 'disabled' : ''}>
+      <label class="course-item${selected ? ' is-selected' : ''}" style="--c: ${esc(c.color)}${done ? '; opacity: .5' : ''}" title="${esc(prereqTitle)}">
+        <input type="checkbox" class="course-item__check" data-code="${esc(c.code)}" ${selected ? 'checked' : ''} ${done ? 'disabled' : ''}>
         <span class="course-item__text">
-          <span class="course-item__name" dir="auto">${escapeHtml(c.name)}</span>
-          <span class="course-item__meta">${ltr(escapeHtml(c.code))} • ${escapeHtml(tr('schedule.creditHrs', { n: c.credits }))} • ${escapeHtml(plural('schedule.sections', c.sections.length))}${tags}</span>
+          <span class="course-item__name" dir="auto">${esc(c.name)}</span>
+          <span class="course-item__meta">${ltr(esc(c.code))} • ${esc(tr('schedule.creditHrs', { n: c.credits }))} • ${esc(plural('schedule.sections', c.sections.length))}${tags}</span>
         </span>
         <span class="course-item__dot"></span>
       </label>`;
@@ -310,7 +304,7 @@ function renderLocks() {
   $('#lock-badge').textContent = tr('schedule.lockedN', { n: Object.keys(state.locks).length });
 
   if (!courses.length) {
-    $('#lock-list').innerHTML = `<p class="muted-note">${escapeHtml(tr('schedule.lockSelect'))}</p>`;
+    $('#lock-list').innerHTML = `<p class="muted-note">${esc(tr('schedule.lockSelect'))}</p>`;
     return;
   }
 
@@ -321,17 +315,17 @@ function renderLocks() {
       const disabled = closed && !state.includeClosed;
       const isLocked = locked === s.id;
       return `
-        <button type="button" class="chip${isLocked ? ' is-locked' : ''}" data-lock="${escapeHtml(c.code)}" data-section="${escapeHtml(s.id)}"
-          ${disabled ? `disabled title="${escapeHtml(tr('schedule.fullTitle'))}"` : ''}>
-          ${isLocked ? ICONS.lock : ''}${escapeHtml(s.id)}${closed ? ` <small>${escapeHtml(tr('schedule.full'))}</small>` : ''}
+        <button type="button" class="chip${isLocked ? ' is-locked' : ''}" data-lock="${esc(c.code)}" data-section="${esc(s.id)}"
+          ${disabled ? `disabled title="${esc(tr('schedule.fullTitle'))}"` : ''}>
+          ${isLocked ? ICONS.lock : ''}${esc(s.id)}${closed ? ` <small>${esc(tr('schedule.full'))}</small>` : ''}
         </button>`;
     }).join('');
 
     return `
-      <div class="lock-row" style="--c: ${escapeHtml(c.color)}">
+      <div class="lock-row" style="--c: ${esc(c.color)}">
         <div class="lock-row__head">
-          <span>${escapeHtml(c.short)} (${escapeHtml(c.code)})</span>
-          <span class="lock-row__status${locked ? ' is-locked' : ''}">${escapeHtml(locked ? tr('schedule.lockedSec', { id: locked }) : tr('schedule.anySection'))}</span>
+          <span>${esc(c.short)} (${esc(c.code)})</span>
+          <span class="lock-row__status${locked ? ' is-locked' : ''}">${esc(locked ? tr('schedule.lockedSec', { id: locked }) : tr('schedule.anySection'))}</span>
         </div>
         <div class="lock-row__chips">${chips}</div>
       </div>`;
@@ -390,15 +384,15 @@ function renderConflictBanner(schedule) {
   }
 
   const [first, ...rest] = schedule.conflicts;
-  const label = (entry) => `${escapeHtml(entry.course.short)} (${ltr(escapeHtml(entry.course.code))})`;
+  const label = (entry) => `${esc(entry.course.short)} (${ltr(esc(entry.course.code))})`;
   $('#conflict-text').innerHTML = `
-    <strong>${escapeHtml(tr('schedule.twoFinals'))}</strong>
-    <span class="conflict-banner__date">${escapeHtml(formatExamDate(first.date))}</span>
-    <span class="conflict-banner__muted">${escapeHtml(tr('schedule.between'))}</span>
+    <strong>${esc(tr('schedule.twoFinals'))}</strong>
+    <span class="conflict-banner__date">${esc(formatExamDate(first.date))}</span>
+    <span class="conflict-banner__muted">${esc(tr('schedule.between'))}</span>
     <span class="conflict-chip">${label(first.a)}</span>
-    <span class="conflict-banner__muted">${escapeHtml(tr('schedule.and'))}</span>
+    <span class="conflict-banner__muted">${esc(tr('schedule.and'))}</span>
     <span class="conflict-chip">${label(first.b)}</span>
-    ${rest.length ? `<span class="conflict-banner__muted">${escapeHtml(tr('schedule.more', { n: rest.length }))}</span>` : ''}`;
+    ${rest.length ? `<span class="conflict-banner__muted">${esc(tr('schedule.more', { n: rest.length }))}</span>` : ''}`;
   banner.hidden = false;
 }
 
@@ -427,8 +421,8 @@ function renderProblems() {
       <li class="problem">
         <span class="problem__icon">${PROBLEM_ICON}</span>
         <div>
-          <p class="problem__text" dir="auto">${escapeHtml(text)}</p>
-          <p class="problem__fix" dir="auto"><b>${escapeHtml(tr('schedule.fixLabel'))}</b> ${escapeHtml(fix)}</p>
+          <p class="problem__text" dir="auto">${esc(text)}</p>
+          <p class="problem__fix" dir="auto"><b>${esc(tr('schedule.fixLabel'))}</b> ${esc(fix)}</p>
         </div>
       </li>`;
   }).join('');
@@ -436,8 +430,8 @@ function renderProblems() {
   $('#timetable').innerHTML = `
     <div class="timetable__empty">
       ${ICONS.emptyCalendar}
-      <h3>${escapeHtml(tr('schedule.noSchedulesTitle'))}</h3>
-      <p>${escapeHtml(tr(n === 1 ? 'schedule.problemsOne' : n === 2 ? 'schedule.problemsTwo' : 'schedule.problemsMany', { n }))}</p>
+      <h3>${esc(tr('schedule.noSchedulesTitle'))}</h3>
+      <p>${esc(tr(n === 1 ? 'schedule.problemsOne' : n === 2 ? 'schedule.problemsTwo' : 'schedule.problemsMany', { n }))}</p>
       <ul class="problems">${items}</ul>
     </div>`;
 }
@@ -455,8 +449,8 @@ function renderEmptyTimetable() {
   $('#timetable').innerHTML = `
     <div class="timetable__empty">
       ${ICONS.emptyCalendar}
-      <h3>${escapeHtml(title)}</h3>
-      <p dir="auto" style="white-space: pre-line">${escapeHtml(text)}</p>
+      <h3>${esc(title)}</h3>
+      <p dir="auto" style="white-space: pre-line">${esc(text)}</p>
     </div>`;
 }
 
@@ -473,8 +467,8 @@ function renderTimetable(schedule) {
 
   const days = Array.from({ length: DAY_COUNT }, (_, day) => day);
   const head = days.map((day) =>
-    `<div class="${usedDays.has(day) ? '' : 'is-off'}">${escapeHtml(dayName(day))}</div>`
-  ).join('') + `<div class="is-time">${escapeHtml(tr('schedule.time'))}</div>`;
+    `<div class="${usedDays.has(day) ? '' : 'is-off'}">${esc(dayName(day))}</div>`
+  ).join('') + `<div class="is-time">${esc(tr('schedule.time'))}</div>`;
 
   const columns = days.map((day) => {
     const blocks = schedule.entries.flatMap(({ course, section }) =>
@@ -486,15 +480,15 @@ function renderTimetable(schedule) {
           const isLab = m.type !== 'Lecture';
           const title = isLab ? `${course.short} ${typeLabel(m.type)}` : `${course.short} (${course.code})`;
           return `
-            <div class="tt-block${isLab ? ' tt-block--lab' : ''}" style="--c: ${escapeHtml(course.color)}; top: ${top}px; height: ${blockHeight}px"
-              title="${escapeHtml(course.name)} — ${escapeHtml(section.id)} • ${formatTime(m.start)}-${formatTime(m.end)}${m.room ? ` • ${escapeHtml(tr('schedule.rm', { room: m.room }))}` : ''}">
+            <div class="tt-block${isLab ? ' tt-block--lab' : ''}" style="--c: ${esc(course.color)}; top: ${top}px; height: ${blockHeight}px"
+              title="${esc(course.name)} — ${esc(section.id)} • ${formatTime(m.start)}-${formatTime(m.end)}${m.room ? ` • ${esc(tr('schedule.rm', { room: m.room }))}` : ''}">
               <div class="tt-block__top">
-                <span class="tt-block__title" dir="auto">${escapeHtml(title)}</span>
-                <span class="tt-block__badge">${escapeHtml(section.id)}</span>
+                <span class="tt-block__title" dir="auto">${esc(title)}</span>
+                <span class="tt-block__badge">${esc(section.id)}</span>
               </div>
               <div class="tt-block__bottom">
                 <span>${ICONS.clock}${ltr(timeRange(m.start, m.end))}</span>
-                ${m.room ? `<span class="tt-block__room">${escapeHtml(tr('schedule.rm', { room: m.room }))}</span>` : ''}
+                ${m.room ? `<span class="tt-block__room">${esc(tr('schedule.rm', { room: m.room }))}</span>` : ''}
               </div>
             </div>`;
         })
@@ -502,7 +496,7 @@ function renderTimetable(schedule) {
 
     const off = !usedDays.has(day);
     return `<div class="tt-col${off ? ' is-off' : ''}" style="height: ${height}px">
-      ${off ? `<span class="tt-col__off-label">${escapeHtml(tr('schedule.dayOff'))}</span>` : blocks}
+      ${off ? `<span class="tt-col__off-label">${esc(tr('schedule.dayOff'))}</span>` : blocks}
     </div>`;
   }).join('');
 
@@ -521,9 +515,9 @@ function renderLegend(schedule) {
 
   const credits = schedule.entries.reduce((sum, e) => sum + e.course.credits, 0);
   $('#legend').innerHTML = schedule.entries.map(({ course }) => `
-    <span class="legend-item" style="--c: ${escapeHtml(course.color)}">
+    <span class="legend-item" style="--c: ${esc(course.color)}">
       <span class="legend-item__swatch"></span>
-      <strong>${ltr(escapeHtml(course.code))}</strong> (${escapeHtml(course.short)})
+      <strong>${ltr(esc(course.code))}</strong> (${esc(course.short)})
     </span>`).join('') +
     `<span>•</span><span class="summary__total">${tr('schedule.totalCredits', { n: credits })}</span>`;
 }
@@ -550,43 +544,43 @@ function renderDetails(schedule) {
     const times = groupMeetings(section.meetings).map((g) => `
       <div class="info-row">
         <span class="info-row__main">${ICONS.clock}
-          <span>${escapeHtml(dayList(g.days))}: ${ltr(timeRange(g.start, g.end))}</span>
-          ${g.type !== 'Lecture' ? `<span class="type-tag">${escapeHtml(typeLabel(g.type))}</span>` : ''}
+          <span>${esc(dayList(g.days))}: ${ltr(timeRange(g.start, g.end))}</span>
+          ${g.type !== 'Lecture' ? `<span class="type-tag">${esc(typeLabel(g.type))}</span>` : ''}
         </span>
-        <span class="info-row__aside" dir="auto">${escapeHtml(g.room)}</span>
+        <span class="info-row__aside" dir="auto">${esc(g.room)}</span>
       </div>`).join('');
 
     return `
-      <article class="section-card" style="--c: ${escapeHtml(course.color)}">
+      <article class="section-card" style="--c: ${esc(course.color)}">
         <div class="section-card__main">
           <div class="section-card__top">
             <div>
-              <h4 class="section-card__name" dir="auto">${escapeHtml(course.name)}</h4>
-              <div class="section-card__code">${ltr(escapeHtml(course.code))} • ${escapeHtml(tr('schedule.creditHrs', { n: course.credits }))}</div>
+              <h4 class="section-card__name" dir="auto">${esc(course.name)}</h4>
+              <div class="section-card__code">${ltr(esc(course.code))} • ${esc(tr('schedule.creditHrs', { n: course.credits }))}</div>
             </div>
-            <span class="section-card__badge">${tr('schedule.sectionN', { id: ltr(escapeHtml(section.id)) })}</span>
+            <span class="section-card__badge">${tr('schedule.sectionN', { id: ltr(esc(section.id)) })}</span>
           </div>
 
           <div class="section-card__stats">
             <div class="seats">
-              <span class="section-card__label">${escapeHtml(tr('schedule.seats'))}</span>
-              <span class="seats__value${isClosed(section) ? ' is-full' : ''}">${section.capacity == null ? escapeHtml(tr('schedule.seatsOpen')) : ltr(`${section.enrolled} / ${section.capacity}`)}${isClosed(section) ? ` ${escapeHtml(tr('schedule.fullTag'))}` : ''}</span>
+              <span class="section-card__label">${esc(tr('schedule.seats'))}</span>
+              <span class="seats__value${isClosed(section) ? ' is-full' : ''}">${section.capacity == null ? esc(tr('schedule.seatsOpen')) : ltr(`${section.enrolled} / ${section.capacity}`)}${isClosed(section) ? ` ${esc(tr('schedule.fullTag'))}` : ''}</span>
             </div>
             <div class="crn">
-              <span class="section-card__label">${escapeHtml(tr('schedule.crn'))}</span>
-              <span class="crn__value">${escapeHtml(section.crn)}</span>
-              <button type="button" class="crn__copy" data-copy="${escapeHtml(section.crn)}" title="${escapeHtml(tr('schedule.copyCrn'))}" aria-label="${escapeHtml(tr('schedule.copyCrnN', { crn: section.crn }))}">${ICONS.copy}</button>
+              <span class="section-card__label">${esc(tr('schedule.crn'))}</span>
+              <span class="crn__value">${esc(section.crn)}</span>
+              <button type="button" class="crn__copy" data-copy="${esc(section.crn)}" title="${esc(tr('schedule.copyCrn'))}" aria-label="${esc(tr('schedule.copyCrnN', { crn: section.crn }))}">${ICONS.copy}</button>
             </div>
           </div>
 
           <div class="info-list">
             ${times}
             ${rooms ? `<div class="info-row">
-              <span class="info-row__main">${ICONS.room}<span>${tr('schedule.room', { rooms: `<bdi>${escapeHtml(rooms)}</bdi>` })}</span></span>
+              <span class="info-row__main">${ICONS.room}<span>${tr('schedule.room', { rooms: `<bdi>${esc(rooms)}</bdi>` })}</span></span>
             </div>` : ''}
             <div class="info-row">
               <span class="info-row__main">${ICONS.user}
-                <span class="instructor${section.instructor ? '' : ' is-tba'}" dir="auto">${escapeHtml(section.instructor || tr('schedule.tba'))}</span>
+                <span class="instructor${section.instructor ? '' : ' is-tba'}" dir="auto">${esc(section.instructor || tr('schedule.tba'))}</span>
               </span>
             </div>
           </div>
@@ -595,7 +589,7 @@ function renderDetails(schedule) {
         <div class="section-card__exam${conflictCodes.has(course.code) ? ' is-conflict' : ''}">
           ${ICONS.calendar}
           <div>
-            <span class="section-card__label">${escapeHtml(tr('schedule.finalExam'))}</span>
+            <span class="section-card__label">${esc(tr('schedule.finalExam'))}</span>
             <span class="section-card__exam-value">${formatExam(section.exam)}</span>
           </div>
         </div>
@@ -636,185 +630,6 @@ function update() {
     pending.resolve();
   }, 200);
   return pending.promise;
-}
-
-/* ----------------------------------------------------------
-   Toast & Clipboard
-   ---------------------------------------------------------- */
-let toastTimer;
-function showToast(message) {
-  const toast = $('#toast');
-  toast.textContent = message;
-  toast.classList.add('is-visible');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2600);
-}
-
-function copyText(text, message) {
-  const fallback = () => {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    showToast(ok ? message : tr('schedule.copyFailed'));
-  };
-
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(text).then(() => showToast(message), fallback);
-  } else {
-    fallback();
-  }
-}
-
-/* ----------------------------------------------------------
-   Save Image (draws the current timetable onto a canvas)
-   ---------------------------------------------------------- */
-function hexToRgba(hex, alpha) {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-}
-
-function mixWithWhite(hex, amount) {
-  const n = parseInt(hex.slice(1), 16);
-  const mix = (c) => Math.round(c + (255 - c) * amount);
-  return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
-}
-
-function mixWithBlack(hex, amount) {
-  const n = parseInt(hex.slice(1), 16);
-  const mix = (c) => Math.round(c * (1 - amount));
-  return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
-}
-
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-function fitText(ctx, text, maxWidth) {
-  if (ctx.measureText(text).width <= maxWidth) return text;
-  let trimmed = text;
-  while (trimmed.length > 1 && ctx.measureText(`${trimmed}…`).width > maxWidth) trimmed = trimmed.slice(0, -1);
-  return `${trimmed}…`;
-}
-
-async function saveImage() {
-  const schedule = currentSchedule();
-  if (!schedule) return;
-  if (document.fonts && document.fonts.ready) await document.fonts.ready;
-
-  const { start, end } = scheduleBounds(schedule);
-  const hours = (end - start) / 60;
-  const pad = 24, headerH = 60, dayHeadH = 36, rowH = 64, timeW = 70, width = 1000;
-  const gridW = width - pad * 2;
-  const colW = (gridW - timeW) / 5;
-  const gridTop = pad + headerH;
-  const height = gridTop + dayHeadH + hours * rowH + pad;
-  const scale = 2;
-
-  const light = window.I18n && I18n.theme === 'light';
-  const T = light
-    ? { bg: '#F2F5F3', title: '#102019', muted: '#55655D', frame: '#FFFFFF', line: '#D3DCD6', day: '#1E2B24' }
-    : { bg: '#0c0f10', title: '#ffffff', muted: '#8b949e', frame: '#111415', line: '#2a2e30', day: '#e2e8f0' };
-
-  const canvas = document.createElement('canvas');
-  canvas.width = width * scale;
-  canvas.height = height * scale;
-  const ctx = canvas.getContext('2d');
-  ctx.scale(scale, scale);
-
-  // Background & title
-  ctx.fillStyle = T.bg;
-  ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = T.title;
-  const FONT = 'Inter, "IBM Plex Sans Arabic", sans-serif';
-  ctx.font = `700 18px ${FONT}`;
-  ctx.fillText(tr('schedule.imageTitle'), pad, pad + 18);
-  const credits = schedule.entries.reduce((sum, e) => sum + e.course.credits, 0);
-  ctx.fillStyle = T.muted;
-  ctx.font = `500 12px ${FONT}`;
-  ctx.fillText(
-    tr('schedule.imageSub', { i: state.index + 1, n: state.schedules.length, credits }) +
-    schedule.entries.map((e) => `${e.course.code} ${e.section.id} (CRN ${e.section.crn})`).join('  ·  '),
-    pad, pad + 40
-  );
-
-  // Grid frame
-  roundRect(ctx, pad, gridTop, gridW, dayHeadH + hours * rowH, 12);
-  ctx.fillStyle = T.frame;
-  ctx.fill();
-  ctx.strokeStyle = T.line;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  // Day headers & column lines
-  ctx.textAlign = 'center';
-  ctx.font = `600 12px ${FONT}`;
-  for (let d = 0; d < DAY_COUNT; d++) {
-    ctx.fillStyle = T.day;
-    ctx.fillText(dayName(d), pad + d * colW + colW / 2, gridTop + 23);
-  }
-  ctx.fillStyle = T.muted;
-  ctx.font = '600 11px "JetBrains Mono", monospace';
-  ctx.fillText(tr('schedule.imageTime'), pad + 5 * colW + timeW / 2, gridTop + 23);
-
-  ctx.beginPath();
-  for (let d = 1; d <= 5; d++) {
-    ctx.moveTo(pad + d * colW + 0.5, gridTop);
-    ctx.lineTo(pad + d * colW + 0.5, gridTop + dayHeadH + hours * rowH);
-  }
-  for (let h = 0; h < hours; h++) {
-    const y = gridTop + dayHeadH + h * rowH + 0.5;
-    ctx.moveTo(pad, y);
-    ctx.lineTo(pad + gridW, y);
-  }
-  ctx.stroke();
-
-  // Time labels
-  ctx.font = '700 11px "JetBrains Mono", monospace';
-  for (let h = 0; h < hours; h++) {
-    ctx.fillText(formatTime(start + h * 60), pad + 5 * colW + timeW / 2, gridTop + dayHeadH + h * rowH + rowH / 2 + 4);
-  }
-
-  // Course blocks
-  ctx.textAlign = 'left';
-  schedule.entries.forEach(({ course, section }) => {
-    section.meetings.forEach((m) => {
-      const x = pad + m.day * colW + 4;
-      const y = gridTop + dayHeadH + ((m.start - start) / 60) * rowH + 3;
-      const w = colW - 8;
-      const h = ((m.end - m.start) / 60) * rowH - 6;
-
-      roundRect(ctx, x, y, w, h, 8);
-      ctx.fillStyle = hexToRgba(course.color, m.type === 'Lecture' ? 0.16 : 0.09);
-      ctx.fill();
-      ctx.strokeStyle = hexToRgba(course.color, m.type === 'Lecture' ? 0.85 : 0.55);
-      ctx.stroke();
-
-      ctx.fillStyle = light ? mixWithBlack(course.color, 0.55) : mixWithWhite(course.color, 0.55);
-      ctx.font = `700 11px ${FONT}`;
-      const title = m.type === 'Lecture' ? `${course.short} · ${section.id}` : `${course.short} ${typeLabel(m.type)} · ${section.id}`;
-      ctx.fillText(fitText(ctx, title, w - 16), x + 8, y + 16);
-
-      ctx.font = '500 10px "JetBrains Mono", monospace';
-      ctx.fillText(`${formatTime(m.start)}-${formatTime(m.end)}${m.room ? `  ${tr('schedule.rm', { room: m.room })}` : ''}`, x + 8, Math.min(y + h - 8, y + 32));
-    });
-  });
-
-  const link = document.createElement('a');
-  link.download = `academic-ai-schedule-${state.index + 1}.png`;
-  link.href = canvas.toDataURL('image/png');
-  link.click();
-  showToast(tr('schedule.imageSaved'));
 }
 
 /* ----------------------------------------------------------
@@ -924,7 +739,7 @@ async function processImport() {
   closeImportModal();
   update();
   const gpa = data.gpa != null ? tr('schedule.importedGpa', { gpa: data.gpa }) : '';
-  showToast(tr('schedule.imported', { name, done: data.completed.length, gpa, n: data.suggested.length }));
+  UI.toast(tr('schedule.imported', { name, done: data.completed.length, gpa, n: data.suggested.length }));
 }
 
 /* ----------------------------------------------------------
@@ -962,15 +777,24 @@ function resetAll() {
   state.includeClosed = false;
   $('#course-search').value = '';
   update();
-  showToast(tr('schedule.filtersReset'));
+  UI.toast(tr('schedule.filtersReset'));
 }
 
 function bindEvents() {
-  // Header
-  $('#sign-out-btn').addEventListener('click', signOut);
-  $('#notifications-btn').addEventListener('click', () => showToast(tr('schedule.noNotifications')));
-  $('#settings-btn').addEventListener('click', () => showToast(tr('schedule.settingsSoon')));
+  bindHeader();
+  bindChoices();
+  bindResults();
+  bindImportModal();
+}
 
+function bindHeader() {
+  $('#sign-out-btn').addEventListener('click', signOut);
+  $('#notifications-btn').addEventListener('click', () => UI.toast(tr('schedule.noNotifications')));
+  $('#settings-btn').addEventListener('click', () => UI.toast(tr('schedule.settingsSoon')));
+}
+
+/* The sidebar: courses, days off, locks, times. */
+function bindChoices() {
   // Courses
   $('#course-search').addEventListener('input', (e) => {
     state.search = e.target.value;
@@ -1036,11 +860,16 @@ function bindEvents() {
   $('#generate-btn').addEventListener('click', async () => {
     await update();
     const total = state.schedules.length;
-    showToast(total ? plural('schedule.generated', total, `${total}${state.truncated ? '+' : ''}`) : tr('schedule.noneMatch'));
+    UI.toast(total ? plural('schedule.generated', total, `${total}${state.truncated ? '+' : ''}`) : tr('schedule.noneMatch'));
     if (window.innerWidth < 1024) $('.content').scrollIntoView({ behavior: 'smooth' });
   });
   $('#reset-btn').addEventListener('click', resetAll);
+}
 
+const copyCrn = (text, copied) => UI.copyText(text, copied, tr('schedule.copyFailed'));
+
+/* The timetable: paging, toolbar and details. */
+function bindResults() {
   // Pagination
   $('#prev-btn').addEventListener('click', () => {
     if (state.index > 0) {
@@ -1071,11 +900,11 @@ function bindEvents() {
       if (!state.schedules[i].conflicts.length) {
         state.index = i;
         renderResults();
-        showToast(tr('schedule.switched', { i: i + 1 }));
+        UI.toast(tr('schedule.switched', { i: i + 1 }));
         return;
       }
     }
-    showToast(tr('schedule.allConflict'));
+    UI.toast(tr('schedule.allConflict'));
   });
 
   // Toolbar & details
@@ -1088,14 +917,15 @@ function bindEvents() {
     const schedule = currentSchedule();
     if (!schedule) return;
     const crns = schedule.entries.map((e) => e.section.crn).join(', ');
-    copyText(crns, tr('schedule.copiedCrns', { n: schedule.entries.length, crns }));
+    copyCrn(crns, tr('schedule.copiedCrns', { n: schedule.entries.length, crns }));
   });
   $('#details-grid').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-copy]');
-    if (btn) copyText(btn.dataset.copy, tr('schedule.copiedCrn', { crn: btn.dataset.copy }));
+    if (btn) copyCrn(btn.dataset.copy, tr('schedule.copiedCrn', { crn: btn.dataset.copy }));
   });
+}
 
-  // Import modal
+function bindImportModal() {
   const dropzone = $('#dropzone');
   const fileInput = $('#file-input');
 
@@ -1153,7 +983,7 @@ async function loadCourses() {
   } catch (err) {
     state.selected = new Set();
     renderSidebar();
-    $('#course-list').innerHTML = `<p class="course-list__empty">${escapeHtml(err.message)}</p>`;
+    $('#course-list').innerHTML = `<p class="course-list__empty">${esc(err.message)}</p>`;
     return false;
   }
 }

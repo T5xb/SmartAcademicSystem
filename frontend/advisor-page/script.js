@@ -7,8 +7,6 @@
      #students[/<student id>]         academic profiles
    ========================================================== */
 
-const $ = (s) => document.querySelector(s);
-
 /* ---------- Constants ---------- */
 const FILTERS = ['all', 'new', 'in_progress', 'closed'];
 const T = (key, vars) => I18n.t(key, vars);
@@ -34,7 +32,7 @@ let openTicket = null;      // { ticket, messages } shown in the chat pane
 let chatToken = 0;          // ignores stale responses when clicking quickly
 let timers = [];
 let students = [];
-let courseInfo = {};
+const courseInfo = {};      // code -> { name, credits }
 let studentsLoaded = false;
 let selectedStudent = null;
 let detailToken = 0;
@@ -43,21 +41,9 @@ let overviewAt = null;      // when it was fetched
 let selectedData = null;    // last student profile shown in the detail pane
 
 /* ---------- Helpers ---------- */
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => (
-  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-));
-
 const fmtGpa = (g) => (typeof g === 'number' ? g.toFixed(2) : null);
 
-function fmtMinutes(m) {
-  if (typeof m !== 'number') return '--:--';
-  const h = String(Math.floor(m / 60)).padStart(2, '0');
-  return `${h}:${String(m % 60).padStart(2, '0')}`;
-}
-
-function fmtDate(iso) {
-  return iso ? (I18n.dateTime(iso) || null) : null;
-}
+const fmtDate = (iso) => (iso ? I18n.dateTime(iso) || null : null);
 
 const ago = (iso) => (iso ? I18n.relative(iso) : '');
 
@@ -75,15 +61,7 @@ function plural(n, key) {
 const statusLabel = (s) => (FILTERS.includes(s) && s !== 'all' ? T(`status.${s}`) : s);
 const statusBadge = (s) => `<span class="status-badge status-badge--${esc(s)}">${esc(statusLabel(s))}</span>`;
 
-let toastTimer;
-function toast(message, error = false) {
-  const el = $('#toast');
-  el.textContent = message;
-  el.classList.toggle('is-error', error);
-  el.classList.add('is-visible');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2800);
-}
+const toast = (message, error = false) => UI.toast(message, { error, ms: 2800 });
 
 function every(ms, fn) {
   timers.push(setInterval(() => { if (document.visibilityState === 'visible') fn(); }, ms));
@@ -495,14 +473,7 @@ async function loadStudents() {
 }
 
 async function loadCourses() {
-  try {
-    const data = await Auth.api('/api/schedule/courses');
-    (data.courses || []).forEach((c) => {
-      courseInfo[c.code] = { name: c.name || '', credits: c.credits };
-    });
-  } catch {
-    /* Titles are optional; codes alone still show */
-  }
+  Object.assign(courseInfo, await UI.loadCourseInfo());
 }
 
 function courseItem(code) {
@@ -524,7 +495,7 @@ function courseSection(title, codes) {
   const rest = list.slice(COLLAPSED_COUNT).map(courseItem).join('');
   const more = rest
     ? `<ul class="course-list" data-rest hidden style="margin-top:-1px;border-top:none;border-radius:0 0 10px 10px">${rest}</ul>
-       <button type="button" class="link-btn" data-toggle-rest aria-expanded="false" data-n="${list.length}">${esc(T('advisor.showAll', { n: list.length }))}</button>`
+       <button type="button" class="link-btn" data-toggle-rest aria-expanded="false" data-n="${list.length}">${esc(T('common.showAll', { n: list.length }))}</button>`
     : '';
   return `<div class="section">${head}<ul class="course-list">${first}</ul>${more}</div>`;
 }
@@ -590,7 +561,7 @@ function plannerSection(p) {
       ${head}
       <dl class="facts">
         ${fact('advisor.f.daysOff', days)}
-        ${fact('advisor.f.timeWindow', p.timeFrom != null && p.timeTo != null ? T('advisor.timeRange', { from: fmtMinutes(p.timeFrom), to: fmtMinutes(p.timeTo) }) : '')}
+        ${fact('advisor.f.timeWindow', p.timeFrom != null && p.timeTo != null ? T('advisor.timeRange', { from: UI.formatMinutes(p.timeFrom, '--:--'), to: UI.formatMinutes(p.timeTo, '--:--') }) : '')}
         ${fact('advisor.f.closedSections', p.includeClosed == null ? '' : T(p.includeClosed ? 'advisor.included' : 'advisor.notIncluded'))}
         ${fact('advisor.f.saved', saved)}
       </dl>
@@ -713,16 +684,6 @@ async function applyRoute() {
 /* ==========================================================
    Events
    ========================================================== */
-function toggleRest(e) {
-  const btn = e.target.closest('[data-toggle-rest]');
-  if (!btn) return;
-  const rest = btn.previousElementSibling;
-  const open = rest.hidden;
-  rest.hidden = !open;
-  btn.setAttribute('aria-expanded', String(open));
-  btn.textContent = open ? T('advisor.showFewer') : T('advisor.showAll', { n: btn.dataset.n });
-}
-
 function bindEvents() {
   window.addEventListener('hashchange', applyRoute);
   $('#sign-out-btn').addEventListener('click', () => Auth.signOut());
@@ -764,9 +725,9 @@ function bindEvents() {
   $('#back-btn').addEventListener('click', () => { location.hash = '#students'; });
   $('#detail').addEventListener('click', (e) => {
     if (e.target.closest('#retry-btn') && selectedStudent) selectStudent(selectedStudent);
-    toggleRest(e);
+    UI.toggleRest(e);
   });
-  $('#chat-profile-body').addEventListener('click', toggleRest);
+  $('#chat-profile-body').addEventListener('click', UI.toggleRest);
 }
 
 /* ==========================================================

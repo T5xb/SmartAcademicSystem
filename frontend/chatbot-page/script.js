@@ -58,11 +58,6 @@ const ICONS = {
 /* ----------------------------------------------------------
    Helpers
    ---------------------------------------------------------- */
-const $ = (selector) => document.querySelector(selector);
-
-const escapeHtml = (text) =>
-  String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-
 const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 const t = (key, vars) => I18n.t(key, vars);
@@ -215,7 +210,7 @@ async function loadChats() {
   try {
     chats = (await Auth.api('/api/me/chats')).chats || [];
   } catch (err) {
-    showToast(t('chat.toast.loadFailed', { error: err.message }));
+    UI.toast(t('chat.toast.loadFailed', { error: err.message }));
   }
   chats.forEach((chat) => {
     savedChats.set(chat.id, JSON.stringify(chat));
@@ -251,7 +246,7 @@ async function syncChats() {
   const failed = results.find((r) => r.status === 'rejected');
   if (failed && !saveWarned) {
     saveWarned = true;   // once, not on every message
-    showToast(t('chat.toast.saveFailed', { error: failed.reason.message }));
+    UI.toast(t('chat.toast.saveFailed', { error: failed.reason.message }));
   } else if (!failed) {
     saveWarned = false;
   }
@@ -302,9 +297,9 @@ function renderAnswerBody(body, msgId) {
   return body
     .split(/\n{2,}/)
     .map((para) => {
-      const html = linkifyEmails(linkifyFileLinks(escapeHtml(para)))
+      const html = linkifyEmails(linkifyFileLinks(esc(para)))
         .replace(/\[(\d+)\]/g, (_, n) =>
-          `<button type="button" class="cite" data-cite="${n}" data-msg="${msgId}" title="${escapeHtml(t('chat.showSource', { n }))}">${n}</button>`);
+          `<button type="button" class="cite" data-cite="${n}" data-msg="${msgId}" title="${esc(t('chat.showSource', { n }))}">${n}</button>`);
       return `<p dir="auto">${html}</p>`;
     })
     .join('');
@@ -315,7 +310,7 @@ function renderAnswerBody(body, msgId) {
    ---------------------------------------------------------- */
 function renderHistory() {
   if (!state.chats.length) {
-    $('#history').innerHTML = `<p class="history__empty">${escapeHtml(t('chat.history.empty'))}</p>`;
+    $('#history').innerHTML = `<p class="history__empty">${esc(t('chat.history.empty'))}</p>`;
     return;
   }
 
@@ -328,13 +323,13 @@ function renderHistory() {
 
   $('#history').innerHTML = [...groups].map(([label, chats]) => `
     <div class="history__group">
-      <span class="history__label">${escapeHtml(t(`chat.group.${label}`))}</span>
+      <span class="history__label">${esc(t(`chat.group.${label}`))}</span>
       ${chats.map((chat) => `
         <div class="history-item${chat.id === state.activeId ? ' is-active' : ''}" role="button" tabindex="0" data-chat="${chat.id}"
           ${chat.id === state.activeId ? 'aria-current="page"' : ''}>
           ${ICONS.chat}
-          <span class="history-item__title" dir="auto">${escapeHtml(chat.title)}</span>
-          <button type="button" class="history-item__delete" data-delete="${chat.id}" title="${escapeHtml(t('chat.deleteChat'))}" aria-label="${escapeHtml(t('chat.deleteChat'))}">${ICONS.trash}</button>
+          <span class="history-item__title" dir="auto">${esc(chat.title)}</span>
+          <button type="button" class="history-item__delete" data-delete="${chat.id}" title="${esc(t('chat.deleteChat'))}" aria-label="${esc(t('chat.deleteChat'))}">${ICONS.trash}</button>
         </div>`).join('')}
     </div>`).join('');
 }
@@ -344,11 +339,11 @@ function renderWelcome() {
     <div class="welcome">
       <div>
         <div class="logo-mark welcome__emblem" style="margin: 0 auto 20px">${ICONS.logo}</div>
-        <h1 class="welcome__title">${escapeHtml(t('chat.welcomeTitle', { name: '@@NAME@@' })).replace('@@NAME@@', `<bdi>${FIRST_NAME}</bdi>`)}</h1>
-        <p class="welcome__subtitle">${escapeHtml(t('chat.welcomeSubtitle'))}</p>
+        <h1 class="welcome__title">${esc(t('chat.welcomeTitle', { name: '@@NAME@@' })).replace('@@NAME@@', `<bdi>${FIRST_NAME}</bdi>`)}</h1>
+        <p class="welcome__subtitle">${esc(t('chat.welcomeSubtitle'))}</p>
       </div>
       <div class="suggestions">
-        <span class="suggestions__label">${escapeHtml(t('chat.suggestionsLabel'))}</span>
+        <span class="suggestions__label">${esc(t('chat.suggestionsLabel'))}</span>
         <div class="suggestions__grid">
           ${suggestions.map((s, i) => `
             <button type="button" class="suggestion" data-suggestion="${i}">
@@ -357,8 +352,8 @@ function renderWelcome() {
                 ${ICONS.arrow}
               </span>
               <span>
-                <span class="suggestion__title" dir="auto">${escapeHtml(s.title)}</span>
-                <span class="suggestion__desc">${escapeHtml(t(s.descKey))}</span>
+                <span class="suggestion__title" dir="auto">${esc(s.title)}</span>
+                <span class="suggestion__desc">${esc(t(s.descKey))}</span>
               </span>
             </button>`).join('')}
         </div>
@@ -369,9 +364,9 @@ function renderWelcome() {
 function renderUserMessage(msg) {
   // Older chats may still carry an attachment name from the demo version
   const file = msg.attachment
-    ? `<span class="msg-file">${ICONS.file}${escapeHtml(msg.attachment.name)}</span>`
+    ? `<span class="msg-file">${ICONS.file}${esc(msg.attachment.name)}</span>`
     : '';
-  const text = msg.text ? `<div dir="auto">${escapeHtml(msg.text)}</div>` : '';
+  const text = msg.text ? `<div dir="auto">${esc(msg.text)}</div>` : '';
   return `
     <div class="msg-user">
       <div class="msg-meta"><span><bdi>${USER_NAME}</bdi></span><time>${formatClock(msg.time)}</time></div>
@@ -384,7 +379,7 @@ function renderBotBody(msg) {
     return `
       <div class="typing" aria-live="polite">
         <span class="typing__dots"><span></span><span></span><span></span></span>
-        <span>${escapeHtml(t('chat.searching'))}</span>
+        <span>${esc(t('chat.searching'))}</span>
       </div>`;
   }
 
@@ -393,8 +388,8 @@ function renderBotBody(msg) {
       <div class="msg-error" role="alert">
         ${ICONS.alert}
         <div>
-          <div class="msg-error__title">${escapeHtml(t('chat.err.title'))}</div>
-          <p class="msg-error__text" dir="auto">${escapeHtml(errorMessage({ kind: msg.errorKind, status: msg.errorStatus, detail: msg.errorText, text: msg.errorText }))}</p>
+          <div class="msg-error__title">${esc(t('chat.err.title'))}</div>
+          <p class="msg-error__text" dir="auto">${esc(errorMessage({ kind: msg.errorKind, status: msg.errorStatus, detail: msg.errorText, text: msg.errorText }))}</p>
         </div>
       </div>`;
   }
@@ -411,14 +406,14 @@ function renderBotBody(msg) {
   const { body, sources } = parseAnswer(msg.text);
   const sourcesHtml = sources.length
     ? `<div class="sources">
-         <span class="sources__title">${ICONS.book}${escapeHtml(t('chat.sources'))}</span>
+         <span class="sources__title">${ICONS.book}${esc(t('chat.sources'))}</span>
          <ol class="sources__list">
            ${sources.map((s) => `
-             <li class="source" data-source="${escapeHtml(s.num)}">
-               <span class="source__num">${escapeHtml(s.num)}</span>
+             <li class="source" data-source="${esc(s.num)}">
+               <span class="source__num">${esc(s.num)}</span>
                <span class="source__parts">
                  ${s.text.split(' — ').map((part, i) =>
-                   `<span class="source__part${i === 0 ? ' source__part--file' : ''}" dir="auto">${escapeHtml(part)}</span>`).join('')}
+                   `<span class="source__part${i === 0 ? ' source__part--file' : ''}" dir="auto">${esc(part)}</span>`).join('')}
                </span>
              </li>`).join('')}
          </ol>
@@ -433,9 +428,9 @@ function renderBotActions(msg) {
   return `
     <div class="msg-actions">
       <div class="msg-actions__group">
-        <button type="button" class="action-btn" data-action="copy" data-id="${msg.id}" title="${escapeHtml(t('chat.copyTitle'))}">${ICONS.copy}${escapeHtml(t('chat.copy'))}</button>
+        <button type="button" class="action-btn" data-action="copy" data-id="${msg.id}" title="${esc(t('chat.copyTitle'))}">${ICONS.copy}${esc(t('chat.copy'))}</button>
         ${msg.ticket
-          ? `<button type="button" class="action-btn action-btn--ticket" data-action="ticket" data-id="${msg.id}" title="${escapeHtml(t('chat.ticketTitle'))}">${escapeHtml(t('chat.ticket'))}</button>`
+          ? `<button type="button" class="action-btn action-btn--ticket" data-action="ticket" data-id="${msg.id}" title="${esc(t('chat.ticketTitle'))}">${esc(t('chat.ticket'))}</button>`
           : ''}
       </div>
     </div>`;
@@ -448,10 +443,10 @@ function renderBotMessage(msg) {
       <div class="msg-bot__head">
         <div class="msg-bot__identity">
           <span class="logo-mark msg-bot__logo">${ICONS.logo}</span>
-          <span class="msg-bot__name">${escapeHtml(t('common.brand'))}</span>
-          <span class="msg-bot__mode">${escapeHtml(typing ? t('chat.thinking') : t('chat.mode'))}</span>
+          <span class="msg-bot__name">${esc(t('common.brand'))}</span>
+          <span class="msg-bot__mode">${esc(typing ? t('chat.thinking') : t('chat.mode'))}</span>
         </div>
-        ${!typing && msg.thinking ? `<span class="msg-bot__time">${ICONS.chip}${escapeHtml(t('chat.responseTime', { s: (msg.thinking / 1000).toFixed(2) }))}</span>` : ''}
+        ${!typing && msg.thinking ? `<span class="msg-bot__time">${ICONS.chip}${esc(t('chat.responseTime', { s: (msg.thinking / 1000).toFixed(2) }))}</span>` : ''}
       </div>
       <div class="msg-bot__body">${renderBotBody(msg)}${renderBotActions(msg)}</div>
     </div>`;
@@ -601,12 +596,12 @@ function deleteChat(id) {
   if (state.activeId === id) state.activeId = null;
   saveChats();
   render();
-  showToast(t('chat.toast.deleted'));
+  UI.toast(t('chat.toast.deleted'));
 }
 
 function clearAllChats() {
   if (!state.chats.length) {
-    showToast(t('chat.toast.nothingToClear'));
+    UI.toast(t('chat.toast.nothingToClear'));
     return;
   }
   if (!window.confirm(t('chat.confirmClear'))) return;
@@ -615,7 +610,7 @@ function clearAllChats() {
   state.activeId = null;
   saveChats();
   render();
-  showToast(t('chat.toast.cleared'));
+  UI.toast(t('chat.toast.cleared'));
 }
 
 function handleMessageAction(action, id) {
@@ -623,7 +618,7 @@ function handleMessageAction(action, id) {
   const msg = chat && chat.messages.find((m) => m.id === id);
   if (!msg) return;
 
-  if (action === 'copy') copyText(msg.text, t('chat.toast.copied'));
+  if (action === 'copy') UI.copyText(msg.text, t('chat.toast.copied'), t('chat.toast.copyFailed'));
   if (action === 'ticket' && msg.ticket) {
     // The question the bot couldn't answer becomes the title and first message.
     const question = (msg.ticket.summary || '').trim();
@@ -672,44 +667,12 @@ function toggleProfileMenu(force) {
 }
 
 /* ----------------------------------------------------------
-   Toast & Clipboard
-   ---------------------------------------------------------- */
-let toastTimer;
-function showToast(message) {
-  const toast = $('#toast');
-  toast.textContent = message;
-  toast.classList.add('is-visible');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2600);
-}
-
-function copyText(text, message) {
-  const fallback = () => {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    showToast(ok ? message : t('chat.toast.copyFailed'));
-  };
-
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(text).then(() => showToast(message), fallback);
-  } else {
-    fallback();
-  }
-}
-
-/* ----------------------------------------------------------
    Events
    ---------------------------------------------------------- */
 function bindEvents() {
   // Header & strip
   document.querySelectorAll('[data-sign-out]').forEach((btn) => btn.addEventListener('click', signOut));
-  $('#notifications-btn').addEventListener('click', () => showToast(t('chat.toast.noNotifications')));
+  $('#notifications-btn').addEventListener('click', () => UI.toast(t('chat.toast.noNotifications')));
   $('#settings-btn').addEventListener('click', openSettings);
 
   // Sidebar
@@ -786,7 +749,7 @@ function bindEvents() {
 
   // The RAG server answers from the official regulations only — it has no upload endpoint
   $('#attach-btn').addEventListener('click', () =>
-    showToast(t('chat.toast.noAttach'))
+    UI.toast(t('chat.toast.noAttach'))
   );
 
   // Settings (empty placeholder)
@@ -818,8 +781,8 @@ function renderProfileMeta() {
 
 Auth.requireRole().then(async (user) => {
   // Both are written into rendered markup, so they are escaped here
-  USER_NAME = escapeHtml(user.name);
-  FIRST_NAME = escapeHtml(Auth.firstName(user.name));
+  USER_NAME = esc(user.name);
+  FIRST_NAME = esc(Auth.firstName(user.name));
   Auth.fillUser(user);
   Tickets.mount(user);
   $('#profile-avatar').textContent = Auth.initials(user.name);

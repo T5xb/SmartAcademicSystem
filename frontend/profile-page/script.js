@@ -2,12 +2,9 @@
    Rushd - Student profile page
    ========================================================== */
 
-const $ = (s) => document.querySelector(s);
-
 /* ---------- State ---------- */
-let courseInfo = {};     // code -> { name, credits }
+const courseInfo = {};   // code -> { name, credits }
 let saved = {};          // last saved values of the details form
-let toastTimer = null;
 let lastTranscript;      // what the record / planner sections show, kept for language changes
 let lastPlanner;
 let loaded = false;
@@ -16,32 +13,13 @@ const SCHEDULE_URL = '../schedule-page/index.html?v=2';
 const DETAIL_FIELDS = ['email', 'phone', 'major', 'level'];
 
 /* ---------- Helpers ---------- */
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => (
-  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-));
-
 const t = (key, vars) => I18n.t(key, vars);
 
 const plural = (n) => (n === 1 ? t('profile.daysOffOne') : t('profile.daysOffMany', { n }));
 
-function fmtMinutes(m) {
-  if (typeof m !== 'number') return '';
-  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-}
+const fmtDate = (iso) => (iso ? I18n.dateTime(iso) || null : null);
 
-function fmtDate(iso) {
-  if (!iso) return null;
-  return I18n.dateTime(iso) || null;
-}
-
-function toast(message, isError) {
-  const el = $('#toast');
-  el.textContent = message;
-  el.classList.toggle('is-error', !!isError);
-  el.classList.add('is-visible');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('is-visible'), 3000);
-}
+const toast = (message) => UI.toast(message, { ms: 3000 });
 
 function setStatus(sel, text, kind) {
   const el = $(sel);
@@ -71,7 +49,7 @@ function courseGroup(title, codes) {
   const rest = list.slice(COLLAPSED_COUNT).map(courseItem).join('');
   const more = rest
     ? `<ul class="course-list course-list--rest" hidden>${rest}</ul>
-       <button type="button" class="link-btn" data-toggle-rest aria-expanded="false" data-n="${list.length}">${esc(t('profile.showAll', { n: list.length }))}</button>`
+       <button type="button" class="link-btn" data-toggle-rest aria-expanded="false" data-n="${list.length}">${esc(t('common.showAll', { n: list.length }))}</button>`
     : '';
   return `<div class="sub">${head}<ul class="course-list">${first}</ul>${more}</div>`;
 }
@@ -123,7 +101,7 @@ function renderPlanner(p) {
   const selected = Array.isArray(p.selected) ? p.selected : [];
   const saved = fmtDate(p.savedAt);
   const days = p.daysOff != null ? plural(Number(p.daysOff)) : '';
-  const window_ = p.timeFrom != null && p.timeTo != null ? t('profile.timeRange', { from: fmtMinutes(p.timeFrom), to: fmtMinutes(p.timeTo) }) : '';
+  const window_ = p.timeFrom != null && p.timeTo != null ? t('profile.timeRange', { from: UI.formatMinutes(p.timeFrom), to: UI.formatMinutes(p.timeTo) }) : '';
   box.innerHTML = `
     <dl class="facts">
       ${fact(t('profile.daysOffWanted'), days)}
@@ -237,14 +215,7 @@ function togglePasswords() {
    Load
    ========================================================== */
 async function loadCourses() {
-  try {
-    const data = await Auth.api('/api/schedule/courses');
-    (data.courses || []).forEach((c) => {
-      courseInfo[c.code] = { name: c.name || '', credits: c.credits };
-    });
-  } catch {
-    /* Titles are optional; codes alone still show */
-  }
+  Object.assign(courseInfo, await UI.loadCourseInfo());
 }
 
 async function loadProfile() {
@@ -283,15 +254,7 @@ function bindEvents() {
   $('#password-form').addEventListener('input', updatePasswordState);
   $('#p-show').addEventListener('change', togglePasswords);
 
-  $('#content').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-toggle-rest]');
-    if (!btn) return;
-    const rest = btn.previousElementSibling;
-    const open = rest.hidden;
-    rest.hidden = !open;
-    btn.setAttribute('aria-expanded', String(open));
-    btn.textContent = open ? t('profile.showFewer') : t('profile.showAll', { n: btn.dataset.n });
-  });
+  $('#content').addEventListener('click', UI.toggleRest);
 
   $('#sign-out-btn').addEventListener('click', () => Auth.signOut());
 }

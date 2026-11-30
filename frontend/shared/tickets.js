@@ -138,9 +138,6 @@ const Tickets = (() => {
   let lastFocus = null;
 
   /* ---------- helpers ---------- */
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-  ));
   const when = (iso) => I18n.dateTime(iso);
   const statusLabel = (s) => {
     const key = `status.${s}`;
