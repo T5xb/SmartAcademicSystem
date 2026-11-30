@@ -36,9 +36,12 @@ starter_questions: list = []
 
 
 def _load_workflow() -> None:
+    """(Re)load what the chatbot answers from: at startup and after an index rebuild."""
     global workflow
     from backend.chatbot.chat_workflow import create_workflow
+    from backend.chatbot.quick_answers import forget_files
 
+    forget_files()
     workflow = create_workflow()
 
 

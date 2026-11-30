@@ -26,7 +26,7 @@ const plural = (n) => (n === 1 ? t('profile.daysOffOne') : t('profile.daysOffMan
 
 function fmtMinutes(m) {
   if (typeof m !== 'number') return '';
-  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 }
 
 function fmtDate(iso) {

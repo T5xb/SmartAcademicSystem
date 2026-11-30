@@ -515,22 +515,26 @@ def students_with_profiles(advisor_id: str | None = None) -> list[tuple[dict, di
 @_retry
 def update_profile(user_id: str, changes: dict) -> dict:
     """Merge `changes` into the profile's top-level keys and return the result."""
-    profile = get_profile(user_id)
-    profile.update(changes)
-    data = json.dumps(profile, ensure_ascii=False)
-    if len(data.encode("utf-8")) > MAX_PROFILE_BYTES:
-        raise ValueError("The profile is too large to save.")
-    params = {"u": user_id, "data": data, "now": now_iso()}
+    params = {"u": user_id, "now": now_iso()}
     with get_engine().begin() as conn:
-        updated = conn.execute(
-            text("UPDATE sas_profiles SET data = :data, updated_at = :now WHERE user_id = :u"),
+        # Writing the row first locks it until the end of the transaction, so
+        # two changes made at the same time (the planner and an imported
+        # transcript) wait for each other instead of one erasing the other.
+        current = conn.execute(
+            text(
+                "INSERT INTO sas_profiles (user_id, data, updated_at) VALUES (:u, '{}', :now)"
+                " ON CONFLICT (user_id) DO UPDATE SET updated_at = excluded.updated_at"
+                " RETURNING data"
+            ),
             params,
+        ).scalar_one()
+        profile = {**json.loads(current), **changes}
+        data = json.dumps(profile, ensure_ascii=False)
+        if len(data.encode("utf-8")) > MAX_PROFILE_BYTES:
+            raise ValueError("The profile is too large to save.")  # undoes the row written above
+        conn.execute(
+            text("UPDATE sas_profiles SET data = :data WHERE user_id = :u"), {"u": user_id, "data": data}
         )
-        if not updated.rowcount:
-            conn.execute(
-                text("INSERT INTO sas_profiles (user_id, data, updated_at) VALUES (:u, :data, :now)"),
-                params,
-            )
     return profile
 
 

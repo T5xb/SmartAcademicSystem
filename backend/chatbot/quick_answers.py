@@ -21,7 +21,7 @@ from datetime import date
 from functools import lru_cache
 from urllib.parse import quote
 
-from backend.chatbot.contacts import DOCS_DIR, email_reply
+from backend.chatbot.contacts import DOCS_DIR, email_reply, load_contacts
 from backend.chatbot.student_style import formal_terms
 
 CALENDAR_TXT = os.path.join(DOCS_DIR, "imamu_web", "academic_calendar", "التقويم_الدراسي_1448_1449.txt")
@@ -323,6 +323,13 @@ def prereq_reply(message: str, courses: dict[str, PlanCourse] | None = None) -> 
         else:
             lines.append(f"🔹| متطلب {c.name} ({c.code}):\n{c.prereq}")
     return "\n\n".join(lines) + f"\n\nالمصدر: {CS_PLAN_NAME}"
+
+
+def forget_files() -> None:
+    """Read the contacts, calendar and plan files again on the next question."""
+    load_contacts.cache_clear()
+    _calendar.cache_clear()
+    load_cs_plan.cache_clear()
 
 
 def quick_reply(message: str, today: date | None = None) -> str | None:

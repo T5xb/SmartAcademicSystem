@@ -51,7 +51,7 @@ const fmtGpa = (g) => (typeof g === 'number' ? g.toFixed(2) : null);
 
 function fmtMinutes(m) {
   if (typeof m !== 'number') return '--:--';
-  const h = String(Math.floor(m / 60) % 24).padStart(2, '0');
+  const h = String(Math.floor(m / 60)).padStart(2, '0');
   return `${h}:${String(m % 60).padStart(2, '0')}`;
 }
 

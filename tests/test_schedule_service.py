@@ -1,8 +1,5 @@
 """
 Checks for the schedule API layer (backend/scheduling/service.py) on the real plan data.
-
-Run:
-    .venv/Scripts/python.exe -m tests.test_schedule_service
 """
 from backend.scheduling import service
 from backend.scheduling.course_data import course_db
@@ -81,13 +78,6 @@ def test_transcript_rows():
     # Old and newer English codes both reach the plan's Arabic codes.
     mapped, unmapped = map_transcript_codes({"CS 252", "CS 1242", "CS 1141", "QUR 1001"})
     assert mapped == {"عال 1242", "عال 1241"} and unmapped == {"QUR 1001"}
-
-
-if __name__ == "__main__":
-    for name, fn in list(globals().items()):
-        if name.startswith("test_"):
-            fn()
-            print("ok", name)
 
 
 def test_each_problem_is_named_when_nothing_fits():

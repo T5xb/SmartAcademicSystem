@@ -130,3 +130,67 @@ def test_chat_rate_limit(monkeypatch, sign_in):
     monkeypatch.setattr(main, "CHAT_RATE_LIMIT", 0)
     assert ask() == 200
     main._chat_hits.clear()
+
+
+# ------------------------------------------------ files read by quick answers
+
+
+def test_rebuilding_the_index_also_rereads_the_quick_answer_files(monkeypatch):
+    import main
+    from backend.chatbot import chat_workflow, contacts
+
+    readers = (contacts.load_contacts, quick_answers._calendar, quick_answers.load_cs_plan)
+    for read in readers:
+        read()
+    monkeypatch.setattr(chat_workflow, "create_workflow", lambda: "new workflow")
+    monkeypatch.setattr(main, "workflow", None)
+    main._load_workflow()  # what documents.on_index_rebuilt runs
+    assert main.workflow == "new workflow"
+    assert [read.cache_info().currsize for read in readers] == [0, 0, 0]
+
+
+def test_ticket_reply_does_not_name_the_button_in_one_language():
+    # The button's label follows the page language, so the reply only points at it.
+    from backend.chatbot.clarify import ticket_reply
+
+    assert "Open an advising ticket" not in ticket_reply()
+
+
+# ------------------------------------------------------------ profiles
+
+
+def test_profile_changes_made_at_the_same_time_are_all_kept(monkeypatch):
+    import json
+    import threading
+    import time
+    from types import SimpleNamespace
+
+    from backend.accounts import store
+
+    store.get_profile("u1")  # creates the tables before the threads start
+
+    def slow_dumps(*args, **kwargs):
+        time.sleep(0.05)  # between reading the profile and writing it back
+        return json.dumps(*args, **kwargs)
+
+    monkeypatch.setattr(store, "json", SimpleNamespace(loads=json.loads, dumps=slow_dumps))
+    threads = [
+        threading.Thread(target=store.update_profile, args=("u1", {f"key{i}": i})) for i in range(5)
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert store.get_profile("u1") == {f"key{i}": i for i in range(5)}
+
+
+def test_a_profile_that_is_too_large_is_not_saved():
+    from backend.accounts import store
+
+    with pytest.raises(ValueError):
+        store.update_profile("new", {"x": "a" * store.MAX_PROFILE_BYTES})
+    assert store._row("SELECT * FROM sas_profiles WHERE user_id = 'new'") is None
+    store.update_profile("old", {"major": "CS"})
+    with pytest.raises(ValueError):
+        store.update_profile("old", {"x": "a" * store.MAX_PROFILE_BYTES})
+    assert store.get_profile("old") == {"major": "CS"}

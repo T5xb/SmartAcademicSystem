@@ -323,5 +323,4 @@ The transcript is parsed in memory and never stored. Section times and
 instructors in `course_data.py` are still placeholders until the real
 offered-sections timetable is available.
 
-Tests: `.venv/Scripts/python.exe -m tests.test_csp_scheduler` and
-`.venv/Scripts/python.exe -m tests.test_schedule_service`.
+Tests: `.venv/Scripts/python.exe -m pytest tests/test_csp_scheduler.py tests/test_schedule_service.py`.

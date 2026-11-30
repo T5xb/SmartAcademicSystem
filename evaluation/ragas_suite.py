@@ -38,6 +38,7 @@ import time
 import traceback
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from pathlib import Path
 from typing import Awaitable, Callable
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1232,19 +1233,16 @@ async def tc49(ctx: Ctx) -> Outcome:
 
 
 @case("TC-50", "GUI scripts call only existing API routes", "Condition testing (front-end/back-end contract)",
-      "frontend/*/script.js fetch() calls vs FastAPI routes")
+      "frontend/**/*.js API paths vs FastAPI routes")
 async def tc50(ctx: Ctx) -> Outcome:
     app = ctx.app_module.app
     # FastAPI >= 0.13x nests included routers (_IncludedRouter) inside
     # app.routes, so the OpenAPI schema is the flat list of real API paths.
     routes = set(app.openapi()["paths"]) | {getattr(r, "path", "") for r in app.routes}
     called = set()
-    for page in os.listdir("frontend"):
-        for name in ("script.js", "auth.js"):
-            p = os.path.join("frontend", page, name)
-            if os.path.exists(p):
-                with open(p, encoding="utf-8") as f:
-                    called |= set(re.findall(r"""["'`](/api/[A-Za-z0-9_/\-]+)""", f.read()))
+    # Every script, so code moved to a new or shared file is still checked.
+    for script in Path("frontend").rglob("*.js"):
+        called |= set(re.findall(r"""["'`](/api/[A-Za-z0-9_/\-]+)""", script.read_text(encoding="utf-8")))
 
     def known(path: str) -> bool:
         if path in routes:
