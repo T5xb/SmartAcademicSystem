@@ -11,7 +11,7 @@ const signOut = Auth.signOut;
    Constants
    ---------------------------------------------------------- */
 const DAY_COUNT = 5;                 // Sunday - Thursday
-const SCALE_START = 8 * 60;          // 08:00
+const SCALE_START = 7 * 60;          // 07:00 (some lectures start at 07:30)
 const SCALE_END = 24 * 60;           // 24:00
 const TIME_STEP = 30;                // minutes
 let MAX_CREDITS = 18;                 // replaced by the server's default on load
