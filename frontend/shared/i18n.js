@@ -327,6 +327,7 @@ const I18n = (() => {
       'server:Please sign in.': 'سجّل الدخول من فضلك.',
       'server:Please upload the transcript as a PDF file.': 'ارفع السجل الأكاديمي بصيغة PDF.',
       'server:Student not found.': 'الطالب غير موجود.',
+      'server:The chatbot is not running: check backend/.env and that Ollama is running, then restart the server.': 'الشات بوت غير شغّال: تأكد من ملف backend/.env ومن تشغيل Ollama، ثم أعد تشغيل الخادم.',
       'server:The advising service could not generate an answer right now. Please try again.': 'تعذّر على خدمة الإرشاد إنشاء إجابة الآن. حاول مرة أخرى.',
       'server:The current password is wrong.': 'كلمة المرور الحالية غير صحيحة.',
       'server:This ID is already used by another account.': 'هذا الرقم مستخدم في حساب آخر.',

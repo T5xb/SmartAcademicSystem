@@ -25,8 +25,9 @@ const t = (key, vars) => I18n.t(key, vars);
 const plural = (n) => (n === 1 ? t('profile.daysOffOne') : t('profile.daysOffMany', { n }));
 
 function fmtMinutes(m) {
+  // 1440 is the end of the day: shown as 24:00, the same as on the schedule page.
   if (typeof m !== 'number') return '';
-  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 }
 
 function fmtDate(iso) {

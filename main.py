@@ -76,7 +76,16 @@ async def lifespan(app: FastAPI):
         logger.info("Added sample academic records for: %s", ", ".join(sampled))
 
     logger.info("Loading index and building workflow...")
-    _load_workflow()
+    try:
+        _load_workflow()
+    except Exception:
+        # Without the chatbot (missing key in backend/.env, Ollama not
+        # running...) the other pages still work; /api/chat says what is wrong.
+        logger.exception(
+            "The chatbot could not start. Check backend/.env (LLM_API_KEY, "
+            "OLLAMA_BASE_URL, SUPABASE_DB_URL) and that Ollama is running. "
+            "The other pages still work."
+        )
     threading.Thread(target=_warm_up_embeddings, name="embed-warmup", daemon=True).start()
     # After the admin rebuilds the index, the chatbot switches to it.
     documents.on_index_rebuilt = _load_workflow
@@ -208,6 +217,11 @@ async def chat(req: ChatRequest, request: Request, _: dict = Depends(current_use
     message = req.message.strip()
     if not message:
         raise HTTPException(status_code=422, detail="Message is empty.")
+    if workflow is None:
+        raise HTTPException(
+            status_code=503,
+            detail="The chatbot is not running: check backend/.env and that Ollama is running, then restart the server.",
+        )
     try:
         history = [t.model_dump() for t in req.history[-MAX_HISTORY:]]
         response, ticket = await workflow.respond(message, history)
