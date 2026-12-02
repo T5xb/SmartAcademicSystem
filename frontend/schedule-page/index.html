@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap">
 
   <!-- Styles -->
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
   <link rel="stylesheet" href="../shared/tickets.css?v=8">
 </head>
 
@@ -195,7 +195,7 @@
         <section class="panel">
           <div class="section-head">
             <span class="section-head__title" data-i18n="schedule.timeRange">Time Range</span>
-            <span class="badge badge--mono" id="time-badge">08:00 — 24:00</span>
+            <span class="badge badge--mono" id="time-badge">07:00 — 24:00</span>
           </div>
 
           <div class="time-pickers">
@@ -218,11 +218,11 @@
           <div class="range">
             <div class="range__track"></div>
             <div class="range__fill" id="range-fill"></div>
-            <input type="range" id="range-from" class="range__input" min="480" max="1440" step="30" value="480" aria-label="From time" data-i18n-aria-label="schedule.fromTime">
-            <input type="range" id="range-to" class="range__input" min="480" max="1440" step="30" value="1440" aria-label="To time" data-i18n-aria-label="schedule.toTime">
+            <input type="range" id="range-from" class="range__input" min="420" max="1440" step="30" value="420" aria-label="From time" data-i18n-aria-label="schedule.fromTime">
+            <input type="range" id="range-to" class="range__input" min="420" max="1440" step="30" value="1440" aria-label="To time" data-i18n-aria-label="schedule.toTime">
           </div>
           <div class="range__labels">
-            <span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>24:00</span>
+            <span style="left: 0%">07:00</span><span style="left: 29.41%">12:00</span><span style="left: 52.94%">16:00</span><span style="left: 76.47%">20:00</span><span style="left: 100%">24:00</span>
           </div>
 
           <p class="panel__note" data-i18n="schedule.timeNote">* Schedules containing lecture slots outside this boundary are discarded.</p>
@@ -435,6 +435,6 @@
   <script src="strings.js?v=4"></script>
   <script src="../shared/tickets.js?v=6"></script>
   <script src="save-image.js?v=1"></script>
-  <script src="script.js?v=8"></script>
+  <script src="script.js?v=9"></script>
 </body>
 </html>

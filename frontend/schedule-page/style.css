@@ -1215,12 +1215,26 @@ body {
   pointer-events: auto;
 }
 
+/* Each label sits at its own time on the 07:00-24:00 scale (left: in the HTML). */
 .range__labels {
-  display: flex;
-  justify-content: space-between;
+  position: relative;
+  height: 14px;
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--muted);
+}
+
+.range__labels span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.range__labels span:first-child {
+  transform: none;
+}
+
+.range__labels span:last-child {
+  transform: translateX(-100%);
 }
 
 /* ---------- Toggle Switch ---------- */

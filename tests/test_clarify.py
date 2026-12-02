@@ -140,3 +140,13 @@ def test_chat_api_passes_history_and_returns_ticket(monkeypatch, sign_in):
     assert r.status_code == 200
     body = r.json()
     assert TICKET_MARK in body["response"] and body["ticket"]["summary"]
+
+
+def test_chat_says_what_is_wrong_when_the_chatbot_did_not_start(monkeypatch, sign_in):
+    # Missing keys in backend/.env or Ollama not running: the server still
+    # starts, and the chat page gets a clear message instead of a crash.
+    import main
+
+    monkeypatch.setattr(main, "workflow", None)
+    r = sign_in("441000001").post("/api/chat", json={"message": "كم نسبة الغياب؟", "history": []})
+    assert r.status_code == 503 and "backend/.env" in r.json()["detail"]

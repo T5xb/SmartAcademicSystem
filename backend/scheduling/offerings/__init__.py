@@ -2,8 +2,8 @@
 The offered courses and sections (times, instructors, CRNs, seats), editable
 by the admin as an Excel file.
 
-    defaults.py  the built-in data: the study plan with made-up CRNs and seats,
-                 used until the admin uploads a file
+    defaults.py  the built-in data: the whole study plan with made-up sections,
+                 times and seats, used until the admin uploads a file
     excel.py     the Excel file: writing it, and reading and checking an upload
                  (a file is only saved when no row has a problem)
     storage.py   the saved data and file, in the shared database (sas_meta), so
